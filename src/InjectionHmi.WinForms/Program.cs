@@ -33,7 +33,7 @@ internal static class Program
             ContentRootPath = AppContext.BaseDirectory,
         });
 
-        builder.Services.AddInfrastructure();
+        builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddSingleton<MainForm>();
 
         return builder.Build();

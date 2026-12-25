@@ -98,6 +98,7 @@ Buradaki kurallar, kullanıcının sohbette açıkça verdiği talimatlar dış�
 - Tek satırlık metot ve property'lerde expression-bodied (`=>`) yazım tercih edilir; çok satırlı mantıkta blok gövde kullanılır.
 - Bir satır 120 karakteri geçmez.
 - Otomatik üretilen dosyalar (`Migrations/*.cs`, `*.Designer.cs`) elle düzenlenmez ve stil kurallarının dışında tutulur.
+  İstisna: EF'in üretemediği SQL'i (örn. Change Tracking) içeren migration'lar boş oluşturulur ve yalnızca `Up`/`Down` gövdesi elle yazılır.
 
 ---
 
@@ -204,7 +205,7 @@ dotnet build
 dotnet test
 
 # Migration (Infrastructure projesinde, başlangıç projesi WinForms)
-dotnet ef migrations add <MigrationName> -p src/InjectionHmi.Infrastructure -s src/InjectionHmi.WinForms
+dotnet ef migrations add <MigrationName> -p src/InjectionHmi.Infrastructure -s src/InjectionHmi.WinForms -o Persistence/Migrations
 dotnet ef database update -p src/InjectionHmi.Infrastructure -s src/InjectionHmi.WinForms
 
 # Uygulamayı çalıştırma
