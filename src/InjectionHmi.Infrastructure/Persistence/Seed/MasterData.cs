@@ -1,12 +1,13 @@
 using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Machines;
+using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Tags;
 using Microsoft.EntityFrameworkCore;
 
 namespace InjectionHmi.Infrastructure.Persistence.Seed;
 
 /// <summary>
-/// Sentetik ana veri: Hat 1'deki makineler, tag'ler ve alarm tanımları.
+/// Sentetik ana veri: Hat 1'deki makineler, tag'ler, alarm tanımları ve vardiyalar.
 /// Gerçek bir fabrikaya ait değildir. Kayıtlar önce domain factory'leriyle oluşturulur;
 /// böylece domain kurallarına uymayan bir tanım (örn. operatör aksiyonu boş alarm)
 /// migration oluşturulurken hata verir.
@@ -102,6 +103,29 @@ internal static class MasterData
         modelBuilder.Entity<Machine>().HasData(CreateMachines());
         modelBuilder.Entity<Tag>().HasData(CreateTags());
         modelBuilder.Entity<AlarmDefinition>().HasData(CreateAlarmDefinitions());
+        modelBuilder.Entity<Shift>().HasData(CreateShifts());
+    }
+
+    // Üç vardiya düzeni (tesis yerel saati).
+    private static object[] CreateShifts()
+    {
+        Shift[] shifts =
+        [
+            Shift.Create("V1", "1. Vardiya", new TimeOnly(0, 0), new TimeOnly(8, 0)),
+            Shift.Create("V2", "2. Vardiya", new TimeOnly(8, 0), new TimeOnly(16, 0)),
+            Shift.Create("V3", "3. Vardiya", new TimeOnly(16, 0), new TimeOnly(0, 0)),
+        ];
+
+        return shifts
+            .Select((shift, index) => (object)new
+            {
+                Id = index + 1,
+                shift.Code,
+                shift.Name,
+                shift.StartTime,
+                shift.EndTime,
+            })
+            .ToArray();
     }
 
     private static object[] CreateMachines()

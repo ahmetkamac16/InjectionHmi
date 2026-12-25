@@ -14,6 +14,8 @@ internal sealed record SimulationOptions
     public const int DefaultRandomSeed = 42;
     public const double DefaultTimeScale = 1;
     public const double MaxTimeScale = 100;
+    public const int DefaultBackfillHours = 0;
+    public const int MaxBackfillHours = 72;
 
     /// <summary>false ise simülatör hiç veri yazmaz; veriler yalnızca veritabanından gelir.</summary>
     public bool Enabled { get; init; } = true;
@@ -26,6 +28,12 @@ internal sealed record SimulationOptions
     public int RandomSeed { get; init; } = DefaultRandomSeed;
 
     public double TimeScale { get; init; } = DefaultTimeScale;
+
+    /// <summary>
+    /// Açılışta son kaç saatin çevrim, durum ve trend verisinin üretileceği. 0 ise üretilmez.
+    /// Yalnızca bu aralıkta hiç çevrim kaydı yoksa çalışır.
+    /// </summary>
+    public int BackfillHours { get; init; } = DefaultBackfillHours;
 
     public static SimulationOptions FromConfiguration(IConfiguration configuration)
     {
@@ -41,6 +49,14 @@ internal sealed record SimulationOptions
                 $"Configuration value '{SectionName}:TimeScale' must be greater than 0 and at most {MaxTimeScale}.");
         }
 
+        int backfillHours = ConfigurationReader.ReadInt32(section, "BackfillHours", DefaultBackfillHours);
+
+        if (backfillHours < 0 || backfillHours > MaxBackfillHours)
+        {
+            throw new InvalidOperationException(
+                $"Configuration value '{SectionName}:BackfillHours' must be between 0 and {MaxBackfillHours}.");
+        }
+
         return new SimulationOptions
         {
             Enabled = ConfigurationReader.ReadBoolean(section, "Enabled", defaultValue: true),
@@ -54,6 +70,7 @@ internal sealed record SimulationOptions
                 DefaultRetryIntervalMilliseconds),
             RandomSeed = ConfigurationReader.ReadInt32(section, "RandomSeed", DefaultRandomSeed),
             TimeScale = timeScale,
+            BackfillHours = backfillHours,
         };
     }
 

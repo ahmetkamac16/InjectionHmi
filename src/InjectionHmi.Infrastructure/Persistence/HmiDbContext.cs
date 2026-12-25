@@ -1,6 +1,7 @@
 using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Production;
+using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Tags;
 using InjectionHmi.Infrastructure.Persistence.Converters;
 using InjectionHmi.Infrastructure.Persistence.Seed;
@@ -29,6 +30,8 @@ public sealed class HmiDbContext(DbContextOptions<HmiDbContext> options) : DbCon
     public DbSet<AlarmEvent> AlarmEvents => Set<AlarmEvent>();
 
     public DbSet<ProductionCycle> ProductionCycles => Set<ProductionCycle>();
+
+    public DbSet<Shift> Shifts => Set<Shift>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
@@ -11,7 +12,7 @@ namespace InjectionHmi.WinForms.Screens;
 
 /// <summary>
 /// Seviye 3 – Makine detayı: proses değerleri bağlamlı göstergelerle ve son 30 dakikanın
-/// trendiyle; yanında makinenin alarmları ve sayaçlar.
+/// trendiyle; yanında makinenin alarmları ve vardiya OEE'si (bu vardiya / önceki vardiya).
 /// </summary>
 internal sealed class MachineDetailScreen : UserControl, IHmiScreen
 {
@@ -21,6 +22,8 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
     private const int ContentPadding = 12;
     private const int SectionTitleHeight = 28;
     private const int TrendRefreshIntervalMilliseconds = 10_000;
+    private const int ShiftButtonHeight = 30;
+    private const int ShiftButtonWidth = 150;
 
     // Detay ekranında gösterilen proses değerleri (sırasıyla).
     private static readonly string[] _processTagNames =
@@ -36,7 +39,10 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
 
     private readonly MachineDetailPresenter _presenter;
     private readonly Label _headerLabel = new();
-    private readonly Label _countersLabel = new();
+    private readonly KpiPanel _kpiPanel = new() { Dock = DockStyle.Bottom };
+    private readonly Button _previousShiftButton = new();
+    private readonly Button _currentShiftButton = new();
+    private readonly ShiftKpiPresenter _kpiPresenter;
     private readonly ContextGauge[] _gauges;
     private readonly TrendChart[] _trendCharts;
     private readonly AlarmListPanel _alarmListPanel;
@@ -46,12 +52,19 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
     private int? _trendsLoadedForMachineId;
     private bool _isLoadingTrends;
     private HmiSnapshot _snapshot = HmiSnapshot.Empty;
+    private int _kpiShiftOffset;
+    private bool _isLoadingKpi;
 
-    public MachineDetailScreen(MachineDetailPresenter presenter, AlarmAcknowledgementPresenter alarmPresenter)
+    public MachineDetailScreen(
+        MachineDetailPresenter presenter,
+        AlarmAcknowledgementPresenter alarmPresenter,
+        ShiftKpiPresenter kpiPresenter)
     {
         ArgumentNullException.ThrowIfNull(presenter);
         ArgumentNullException.ThrowIfNull(alarmPresenter);
+        ArgumentNullException.ThrowIfNull(kpiPresenter);
         _presenter = presenter;
+        _kpiPresenter = kpiPresenter;
 
         BackColor = HmiTheme.Background;
         _gauges = _processTagNames.Select(_ => new ContextGauge { Dock = DockStyle.Fill }).ToArray();
@@ -62,7 +75,11 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         Controls.Add(CreateBody());
         Controls.Add(CreateHeader());
 
-        _trendTimer.Tick += async (_, _) => await ReloadTrendsAsync();
+        _trendTimer.Tick += async (_, _) =>
+        {
+            await ReloadTrendsAsync();
+            await ReloadKpiAsync();
+        };
     }
 
     [Browsable(false)]
@@ -85,9 +102,14 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
             {
                 chart.SetHistory([]);
             }
+
+            _kpiShiftOffset = 0;
+            UpdateShiftButtons();
+            _kpiPanel.ShowKpi(UiText.KpiLoading, oee: null);
         }
 
         _trendTimer.Start();
+        _ = ReloadKpiAsync();
     }
 
     /// <summary>Ekran gizlenince trend yenilemesi durur.</summary>
@@ -114,7 +136,6 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         }
 
         _alarmListPanel.ShowAlarms(snapshot.GetMachineAlarms(machineId), snapshot);
-        ShowCounters(machineId, snapshot);
 
         if (_trendsLoadedForMachineId != machineId)
         {
@@ -207,17 +228,53 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
             TextAlign = ContentAlignment.MiddleLeft,
         };
 
-        _countersLabel.Dock = DockStyle.Bottom;
-        _countersLabel.Height = SectionTitleHeight;
-        _countersLabel.Font = HmiTheme.CaptionFont;
-        _countersLabel.ForeColor = HmiTheme.TextSecondary;
-        _countersLabel.Padding = new Padding(ContentPadding / 2, 0, 0, 0);
-        _countersLabel.TextAlign = ContentAlignment.MiddleLeft;
-
+        // Dock sırası: alarm listesi (Fill) en önce eklenir; alttan yukarı vardiya düğmeleri, OEE paneli.
         section.Controls.Add(_alarmListPanel);
-        section.Controls.Add(_countersLabel);
+        section.Controls.Add(_kpiPanel);
+        section.Controls.Add(CreateShiftButtons());
         section.Controls.Add(title);
         return section;
+    }
+
+    private FlowLayoutPanel CreateShiftButtons()
+    {
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = ShiftButtonHeight + 8,
+            FlowDirection = FlowDirection.LeftToRight,
+            Padding = new Padding(ContentPadding / 2, 4, 0, 0),
+            BackColor = HmiTheme.Surface,
+        };
+
+        ConfigureShiftButton(_previousShiftButton, UiText.PreviousShiftButton, shiftOffset: -1);
+        ConfigureShiftButton(_currentShiftButton, UiText.CurrentShiftButton, shiftOffset: 0);
+        buttons.Controls.Add(_previousShiftButton);
+        buttons.Controls.Add(_currentShiftButton);
+        UpdateShiftButtons();
+
+        return buttons;
+    }
+
+    private void ConfigureShiftButton(Button button, string text, int shiftOffset)
+    {
+        button.Text = text;
+        button.Size = new Size(ShiftButtonWidth, ShiftButtonHeight);
+        button.Font = HmiTheme.CaptionFont;
+        button.FlatStyle = FlatStyle.System;
+        button.Click += async (_, _) =>
+        {
+            _kpiShiftOffset = shiftOffset;
+            UpdateShiftButtons();
+            _kpiPanel.ShowKpi(UiText.KpiLoading, oee: null);
+            await ReloadKpiAsync();
+        };
+    }
+
+    private void UpdateShiftButtons()
+    {
+        _previousShiftButton.Enabled = _kpiShiftOffset == 0;
+        _currentShiftButton.Enabled = _kpiShiftOffset != 0;
     }
 
     private void ShowHeader(MachineSnapshot? machine)
@@ -226,26 +283,36 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         _headerLabel.ForeColor = machine?.State == MachineState.Fault ? HmiTheme.Abnormal : HmiTheme.TextPrimary;
     }
 
-    private void ShowCounters(int machineId, HmiSnapshot snapshot)
+    private async Task ReloadKpiAsync()
     {
-        TagSnapshot? goodCount = snapshot.FindTag(machineId, LineTagNames.GoodCount);
-        TagSnapshot? scrapCount = snapshot.FindTag(machineId, LineTagNames.ScrapCount);
-
-        if (goodCount?.Value is not { } good || scrapCount?.Value is not { } scrap)
+        if (_isLoadingKpi || _machineId is not { } machineId)
         {
-            _countersLabel.Text = string.Empty;
             return;
         }
 
-        long goodParts = (long)good.Value;
-        long scrapParts = (long)scrap.Value;
-        long totalParts = goodParts + scrapParts;
-        double scrapRatio = totalParts == 0 ? 0 : (double)scrapParts / totalParts;
+        _isLoadingKpi = true;
+        int shiftOffset = _kpiShiftOffset;
 
-        _countersLabel.Text = UiText.ProductionCounters(
-            ValueFormatter.FormatCount(goodParts),
-            ValueFormatter.FormatCount(scrapParts),
-            ValueFormatter.FormatPercent(scrapRatio));
+        try
+        {
+            ShiftKpiReport report = await _kpiPresenter.LoadAsync(shiftOffset, CancellationToken.None);
+
+            // Yükleme sürerken makine ya da vardiya değiştiyse sonuç kullanılmaz.
+            if (_machineId != machineId || _kpiShiftOffset != shiftOffset)
+            {
+                return;
+            }
+
+            _kpiPanel.ShowKpi(UiText.MachineKpiTitle(UiText.DescribeShift(report.Period)), report.FindMachine(machineId));
+        }
+        catch (Exception)
+        {
+            // Bağlantı kopmuş olabilir; zamanlayıcı bir sonraki turda tekrar dener.
+        }
+        finally
+        {
+            _isLoadingKpi = false;
+        }
     }
 
     private async Task ReloadTrendsAsync()

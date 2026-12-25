@@ -60,12 +60,46 @@ public sealed class ProcessSimulatorTests(DatabaseFixture fixture) : IAsyncLifet
         Assert.Equal(MachineState.Setup, machine.State);
     }
 
-    private ProcessSimulator CreateSimulator(TagValueWriter writer) =>
-        new(
+    [Fact]
+    public async Task FirstTick_WithBackfill_CreatesHistoryOnlyOnce()
+    {
+        var options = new SimulationOptions { BackfillHours = 1 };
+        using var writer = new TagValueWriter(fixture.ContextFactory);
+
+        await CreateSimulator(writer, options).TickOnceAsync(CancellationToken.None);
+        int cyclesAfterFirstStart = await CountCyclesAsync();
+
+        // İkinci açılışta son 1 saatte çevrim olduğu için tekrar üretilmez.
+        using var secondWriter = new TagValueWriter(fixture.ContextFactory);
+        await CreateSimulator(secondWriter, options).TickOnceAsync(CancellationToken.None);
+        int cyclesAfterSecondStart = await CountCyclesAsync();
+
+        await using HmiDbContext context = fixture.ContextFactory.CreateDbContext();
+
+        // 1 saat × 4 makine, ~28 sn çevrim, ara sıra duruşlarla: birkaç yüz çevrim
+        Assert.InRange(cyclesAfterFirstStart, 300, 520);
+        Assert.True(cyclesAfterSecondStart - cyclesAfterFirstStart < SeedIds.MachineCount * 2);
+        Assert.True(await context.TagHistory.AnyAsync());
+        Assert.True(await context.MachineStateLogs.CountAsync() >= SeedIds.MachineCount);
+    }
+
+    private async Task<int> CountCyclesAsync()
+    {
+        await using HmiDbContext context = fixture.ContextFactory.CreateDbContext();
+        return await context.ProductionCycles.CountAsync();
+    }
+
+    private ProcessSimulator CreateSimulator(TagValueWriter writer, SimulationOptions? options = null)
+    {
+        SimulationOptions simulationOptions = options ?? new SimulationOptions();
+
+        return new ProcessSimulator(
             fixture.ContextFactory,
             writer,
             new ProductionRecorder(fixture.ContextFactory),
             new FixedClock(_now),
-            new SimulationOptions(),
+            simulationOptions,
+            new HistoryBackfiller(fixture.ContextFactory, simulationOptions, NullLogger<HistoryBackfiller>.Instance),
             NullLogger<ProcessSimulator>.Instance);
+    }
 }

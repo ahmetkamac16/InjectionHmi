@@ -513,6 +513,64 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductionCycles", (string)null);
                 });
 
+            modelBuilder.Entity("InjectionHmi.Core.Shifts.Shift", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Shifts", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "V1",
+                            EndTime = new TimeOnly(8, 0, 0),
+                            Name = "1. Vardiya",
+                            StartTime = new TimeOnly(0, 0, 0)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "V2",
+                            EndTime = new TimeOnly(16, 0, 0),
+                            Name = "2. Vardiya",
+                            StartTime = new TimeOnly(8, 0, 0)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "V3",
+                            EndTime = new TimeOnly(0, 0, 0),
+                            Name = "3. Vardiya",
+                            StartTime = new TimeOnly(16, 0, 0)
+                        });
+                });
+
             modelBuilder.Entity("InjectionHmi.Core.Tags.Tag", b =>
                 {
                     b.Property<int>("Id")
