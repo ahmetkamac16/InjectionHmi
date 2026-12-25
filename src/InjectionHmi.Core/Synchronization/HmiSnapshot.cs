@@ -1,3 +1,4 @@
+using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Tags;
 
 namespace InjectionHmi.Core.Synchronization;
@@ -14,6 +15,9 @@ public sealed record HmiSnapshot(
     IReadOnlyList<AlarmSnapshot> Alarms)
 {
     public static HmiSnapshot Empty { get; } = new(ConnectionStatus.Connecting, null, [], [], []);
+
+    /// <summary>Alarm tanımları. Alarm motoru bunları anlık değerlerle değerlendirir.</summary>
+    public IReadOnlyList<AlarmDefinition> AlarmDefinitions { get; init; } = [];
 
     public int ActiveAlarmCount => Alarms.Count(alarm => alarm.IsActive);
 

@@ -4,6 +4,7 @@ using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
+using InjectionHmi.Infrastructure.Alarms;
 using InjectionHmi.Infrastructure.Persistence;
 using InjectionHmi.Infrastructure.Persistence.Readers;
 using InjectionHmi.Infrastructure.Persistence.Writers;
@@ -48,6 +49,10 @@ public static class DependencyInjection
         services.AddSingleton<ITagHistoryReader, TagHistoryReader>();
         services.AddSingleton<IHmiSynchronizer, DatabaseSynchronizer>();
         services.AddSingleton<IDatabaseStartupCheck, DatabaseStartupCheck>();
+
+        // Alarm motoru: anlık görüntüyü değerlendirip alarmları oluşturur ve temizler.
+        services.AddSingleton(AlarmMonitorOptions.FromConfiguration(configuration));
+        services.AddSingleton<IAlarmMonitor, AlarmMonitor>();
 
         // Simülasyon: sentetik proses verisi üretir ve yazma tarafını kullanır.
         services.AddSingleton(SimulationOptions.FromConfiguration(configuration));

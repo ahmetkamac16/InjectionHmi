@@ -11,6 +11,7 @@ internal static class SeedIds
 
     public const int Imm01 = 1;
     public const int Imm01CycleTime = 1;
+    public const int Imm01Cushion = 2;
     public const int Imm01MoldTemperature = 5;
     public const int Imm01CushionLowAlarm = 1;
 }

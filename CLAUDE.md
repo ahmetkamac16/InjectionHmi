@@ -202,6 +202,9 @@ Bu depo herkese açıktır. Depoya giren her şey herkes tarafından görülebil
 - Sayı yerine bağlam: değerler hedef ve sınırlarla birlikte gösterilir (örn. `61,8 °C (55–65)`).
 - Ekran hiyerarşisi: Hat genel bakış → Makine detayı → Tanı/trend; her ekrandan alarm özetine erişim.
 - Alarm disiplini: her alarmın koşulu, önceliği ve operatör aksiyonu tanımlıdır; gecikme ve histerezis ile tekrarlayan alarmlar engellenir.
+- Alarmları yalnızca alarm motoru oluşturur ve temizler (`Core/Alarms/AlarmEvaluator` kararı verir,
+  `Infrastructure/Alarms/AlarmMonitor` yazar). Operatör yalnızca onaylar. Güvenilmeyen (kalitesi Good olmayan)
+  veriyle alarm oluşturulmaz veya temizlenmez; bir tanım için aynı anda yalnızca bir aktif alarm olur.
 - Kalitesi `Bad` / `Uncertain` olan değerler soluk ve `?` işaretiyle gösterilir.
 - Renk paleti ve yazı tipleri yalnızca `HmiTheme` sınıfından alınır; formlarda ve kontrollerde sabit renk kodu yazılmaz.
 - Sayılar `ValueFormatter` ile Türkçe biçimde gösterilir (ondalık ayırıcı virgül).
