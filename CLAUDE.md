@@ -106,7 +106,9 @@ Buradaki kurallar, kullanıcının sohbette açıkça verdiği talimatlar dış�
 Solution yapısı:
 
 ```
-InjectionHmi.sln
+InjectionHmi.slnx
+├─ Directory.Build.props            Tüm projelere ortak derleme ayarları
+├─ Directory.Packages.props         Tüm NuGet paket sürümleri (merkezi yönetim)
 ├─ src/
 │  ├─ InjectionHmi.Core/            Domain modelleri, arayüzler (ITagSource, repository'ler),
 │  │                                TagCache, AlarmEngine, KpiService
@@ -117,6 +119,9 @@ InjectionHmi.sln
 ├─ docs/
 └─ tests/  InjectionHmi.Core.Tests
 ```
+
+- Paket sürümleri **yalnızca** `Directory.Packages.props` içinde tanımlanır; `.csproj` dosyalarındaki `PackageReference` öğelerinde `Version` yazılmaz.
+- Tüm projelere ortak ayarlar (hedef çatı, Nullable, TreatWarningsAsErrors) `Directory.Build.props` içindedir; projelerde tekrar edilmez.
 
 **Clean Architecture bağımlılık kuralı:**
 
@@ -157,6 +162,7 @@ InjectionHmi.sln
 - `Nullable` açık, uyarılar hata olarak ele alınır (`TreatWarningsAsErrors`).
 - Kullanılmayan kod, yorum satırına alınmış eski kod ve `TODO` bırakılmaz (gerekirse kullanıcıya not olarak söylenir).
 - Alarm motoru ve KPI hesapları için birim testleri yazılır; testler veritabanı olmadan çalışır.
+- `tests/InjectionHmi.Core.Tests/Architecture` altındaki mimari testleri bağımlılık kuralını korur; bu testler kırılırsa kural ihlal edilmiştir, test değiştirilmez.
 
 ---
 
