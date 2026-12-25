@@ -3,6 +3,7 @@ using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Tags;
 using InjectionHmi.Infrastructure.Persistence.Converters;
+using InjectionHmi.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 
 namespace InjectionHmi.Infrastructure.Persistence;
@@ -32,6 +33,7 @@ public sealed class HmiDbContext(DbContextOptions<HmiDbContext> options) : DbCon
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HmiDbContext).Assembly);
+        MasterData.Apply(modelBuilder);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
