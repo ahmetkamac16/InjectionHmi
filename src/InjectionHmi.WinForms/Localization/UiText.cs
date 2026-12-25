@@ -2,6 +2,7 @@ using System.Globalization;
 using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Common;
 using InjectionHmi.Core.Machines;
+using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 
@@ -12,6 +13,8 @@ namespace InjectionHmi.WinForms.Localization;
 /// </summary>
 internal static class UiText
 {
+    private static readonly CultureInfo _culture = CultureInfo.GetCultureInfo("tr-TR");
+
     public const string MainWindowTitle = "Enjeksiyon Hattı HMI";
 
     public const string StartupErrorTitle = "Veritabanı hazır değil";
@@ -40,7 +43,7 @@ internal static class UiText
 
     public const string NoActiveAlarms = "Aktif alarm yok";
 
-    public const string LinePanelTitle = "Hat 1 · Ortak ekipman";
+    public const string LinePanelTitle = "Hat 1 · Vardiya ve ortak ekipman";
 
     public const string OverviewBreadcrumb = "Hat 1 · Genel bakış";
 
@@ -71,6 +74,20 @@ internal static class UiText
     public const string AlarmColumnState = "Durum";
 
     public const string AlarmColumnOperatorAction = "Operatör aksiyonu";
+
+    public const string KpiLoading = "Vardiya verisi yükleniyor…";
+
+    public const string KpiOee = "OEE";
+
+    public const string KpiAvailability = "Kullanılabilirlik";
+
+    public const string KpiPerformance = "Performans";
+
+    public const string KpiQuality = "Kalite";
+
+    public const string CurrentShiftButton = "Bu vardiya";
+
+    public const string PreviousShiftButton = "◀ Önceki vardiya";
 
     public static string DescribeConnection(ConnectionStatus status) => status switch
     {
@@ -136,8 +153,24 @@ internal static class UiText
 
     public static string AdditionalAlarmCount(int count) => $"+{count}";
 
-    public static string ProductionCounters(string goodParts, string scrapParts, string scrapRate) =>
-        $"İyi: {goodParts}  ·  Hurda: {scrapParts}  ·  Hurda oranı: {scrapRate}";
+    /// <summary>Örn. "2. Vardiya · 26.12.2026 08:00–16:00".</summary>
+    public static string DescribeShift(ShiftPeriod period) =>
+        string.Create(
+            _culture,
+            $"{period.Shift.Name} · {period.StartLocal:dd.MM.yyyy HH:mm}–{period.EndLocal:HH:mm}");
+
+    public static string LineKpiTitle(string shift) => $"Hat OEE · {shift}";
+
+    public static string MachineKpiTitle(string shift) => $"Vardiya OEE · {shift}";
+
+    public static string TileKpi(string oee, string availability, string performance, string quality) =>
+        $"OEE {oee}  ·  K {availability}  ·  P {performance}  ·  Q {quality}";
+
+    public static string ShiftGoodAndScrap(string goodParts, string scrapParts) =>
+        $"Vardiya: iyi {goodParts}  ·  hurda {scrapParts}";
+
+    public static string ShiftProductionCounts(string totalParts, string goodParts, string scrapParts) =>
+        $"Toplam {totalParts}  ·  İyi {goodParts}  ·  Hurda {scrapParts}";
 
     public static string AlarmBannerMessage(string? machineCode, string message, string operatorAction)
     {

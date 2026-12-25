@@ -20,6 +20,7 @@ internal sealed class ProcessSimulator(
     IProductionRecorder productionRecorder,
     IClock clock,
     SimulationOptions options,
+    HistoryBackfiller historyBackfiller,
     ILogger<ProcessSimulator> logger) : IProcessSimulator, ISimulationControl
 {
     // Uzun bir duraklamadan (örn. bağlantı kopması) sonra model tek seferde çok ilerlemesin.
@@ -101,6 +102,8 @@ internal sealed class ProcessSimulator(
                 break;
             }
         }
+
+        await MarkMachinesOfflineAsync();
     }
 
     public void SetTimeScale(double timeScale)
@@ -256,7 +259,40 @@ internal sealed class ProcessSimulator(
 
         logger.LogInformation("Simulation loaded {MachineCount} machines.", simulatedMachines.Count);
 
-        return new SimulatedLine(simulatedMachines, new DryerModel(new Random(options.RandomSeed)), dryerDewPointTag.Id);
+        var line = new SimulatedLine(simulatedMachines, new DryerModel(new Random(options.RandomSeed)), dryerDewPointTag.Id);
+        await historyBackfiller.BackfillAsync(line, clock.UtcNow, cancellationToken);
+
+        return line;
+    }
+
+    /// <summary>
+    /// Uygulama kapanırken makineler "Bilinmiyor" durumuna alınır. Aksi halde açık kalan
+    /// "Çalışıyor" kaydı, uygulamanın kapalı kaldığı süreyi de çalışma süresi olarak saydırır.
+    /// </summary>
+    private async Task MarkMachinesOfflineAsync()
+    {
+        if (_line is null)
+        {
+            return;
+        }
+
+        DateTime nowUtc = clock.UtcNow;
+
+        foreach (SimulatedMachine machine in _line.Machines)
+        {
+            try
+            {
+                await productionRecorder.ChangeMachineStateAsync(
+                    machine.MachineId,
+                    MachineState.Unknown,
+                    nowUtc,
+                    CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Could not mark machine {MachineId} as offline.", machine.MachineId);
+            }
+        }
     }
 
     private static void EnsureMachineTagsExist(string machineCode, Dictionary<string, int> tagIds)

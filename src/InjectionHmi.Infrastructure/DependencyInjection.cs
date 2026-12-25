@@ -1,10 +1,13 @@
 using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Common;
+using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
 using InjectionHmi.Infrastructure.Alarms;
+using InjectionHmi.Infrastructure.Configuration;
+using InjectionHmi.Infrastructure.Kpi;
 using InjectionHmi.Infrastructure.Persistence;
 using InjectionHmi.Infrastructure.Persistence.Readers;
 using InjectionHmi.Infrastructure.Persistence.Writers;
@@ -37,6 +40,7 @@ public static class DependencyInjection
         services.AddDbContextFactory<HmiDbContext>(options => options.UseSqlServer(connectionString));
 
         services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton(PlantOptions.FromConfiguration(configuration));
         services.AddSingleton(SynchronizationOptions.FromConfiguration(configuration));
 
         // Yazma tarafı: değerler oluştukları anda veritabanına yazılır.
@@ -47,6 +51,7 @@ public static class DependencyInjection
         // Okuma tarafı: veritabanı düzenli okunur, ekranlar anlık görüntüyü kullanır.
         services.AddSingleton<IHmiStateStore, HmiStateStore>();
         services.AddSingleton<ITagHistoryReader, TagHistoryReader>();
+        services.AddSingleton<IShiftKpiReader, ShiftKpiReader>();
         services.AddSingleton<IHmiSynchronizer, DatabaseSynchronizer>();
         services.AddSingleton<IDatabaseStartupCheck, DatabaseStartupCheck>();
 
@@ -56,6 +61,7 @@ public static class DependencyInjection
 
         // Simülasyon: sentetik proses verisi üretir ve yazma tarafını kullanır.
         services.AddSingleton(SimulationOptions.FromConfiguration(configuration));
+        services.AddSingleton<HistoryBackfiller>();
         services.AddSingleton<ProcessSimulator>();
         services.AddSingleton<IProcessSimulator>(provider => provider.GetRequiredService<ProcessSimulator>());
         services.AddSingleton<ISimulationControl>(provider => provider.GetRequiredService<ProcessSimulator>());

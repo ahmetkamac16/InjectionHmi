@@ -135,7 +135,8 @@ InjectionHmi.slnx
 - `WinForms` projesinin `Infrastructure`'a referansı **yalnızca** `Program.cs`'teki DI kaydı içindir (`services.AddInfrastructure(...)`).
 - Form ve UserControl'ler yalnızca gösterir ve olay iletir; mantık Presenter'larda ve Core servislerinde durur (MVP).
 - Ekranlar veritabanını doğrudan okumaz; `IHmiStateStore` üzerinden yayınlanan `HmiSnapshot`'ı gösterir.
-  Tek istisna trendlerdir: geçmiş veri Core'daki `ITagHistoryReader` arayüzü üzerinden, presenter aracılığıyla okunur.
+  İstisnalar presenter aracılığıyla okunan geçmiş ve hesaplanmış verilerdir: trendler (`ITagHistoryReader`)
+  ve vardiya OEE'si (`IShiftKpiReader`).
 - Her ekran `Screens/` altında `IHmiScreen` uygulayan bir `UserControl`'dür; gezinme `MainForm` içindedir.
   Ekran mantığı (veri yükleme, alarm onayı) `Presenters/` altındaki sınıflardadır.
 - ScottPlot yalnızca `Controls/TrendChart` içinde kullanılır.
@@ -152,6 +153,10 @@ InjectionHmi.slnx
   - **DB'de dışarıdan yapılan değişiklikler** (SSMS'den veri girişi, limit değişikliği): SQL Server **Change Tracking** ile algılanır; yalnızca değişen tablolar yeniden yüklenir.
 - Proses verisini yalnızca simülatör (`Infrastructure/Simulation`) üretir ve yazma servisleri üzerinden yazar.
   Simülatör `appsettings.json` içindeki `Simulation:Enabled` ile kapatılabilir; o durumda veriler yalnızca veritabanından gelir.
+  İlk açılışta son `Simulation:BackfillHours` saatin çevrim, durum ve trend verisi üretilir
+  (yalnızca o aralıkta hiç çevrim yoksa). Uygulama kapanırken makineler `Unknown` durumuna alınır.
+- Vardiyalar `Shifts` tablosundadır ve tesis saatine (`Plant:TimeZone`) göre tanımlıdır; gece yarısını geçebilir.
+  OEE = Kullanılabilirlik × Performans × Kalite, Core'daki `OeeCalculator` ile hesaplanır; formül başka yerde tekrarlanmaz.
 - Anlık değerler `TagCurrentValues` tablosunda (tag başına tek satır, güncellenir), geçmiş değerler `TagHistory` tablosunda (yalnızca ekleme) tutulur.
 - Her proses değeri **değer + zaman damgası + kalite** (`Value`, `SourceTimestamp`, `Quality`) ile taşınır ve saklanır.
 - Tarih/saat değerleri UTC olarak saklanır, arayüzde yerel saate çevrilir. `DateTime.Now` yerine `IClock` soyutlaması kullanılır.

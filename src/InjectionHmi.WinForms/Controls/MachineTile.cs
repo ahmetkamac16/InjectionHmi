@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
+using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
@@ -15,13 +16,13 @@ namespace InjectionHmi.WinForms.Controls;
 internal sealed class MachineTile : Control
 {
     public const int TileWidth = 320;
-    public const int TileHeight = 290;
+    public const int TileHeight = 312;
 
     private const int ContentPadding = 10;
     private const int HeaderHeight = 26;
     private const int StateHeight = 20;
     private const int GaugeSpacing = 4;
-    private const int FooterHeight = 18;
+    private const int FooterLineHeight = 18;
     private const int AlarmIndicatorSize = 22;
     private const int UnacknowledgedBorderWidth = 3;
 
@@ -37,8 +38,7 @@ internal sealed class MachineTile : Control
     private TagSnapshot?[] _summaryTags = [];
     private AlarmSnapshot? _mostUrgentAlarm;
     private int _alarmCount;
-    private TagSnapshot? _goodCount;
-    private TagSnapshot? _scrapCount;
+    private OeeResult? _shiftKpi;
 
     public MachineTile()
     {
@@ -69,9 +69,14 @@ internal sealed class MachineTile : Control
         _summaryTags = _summaryTagNames.Select(name => snapshot.FindTag(machine.Id, name)).ToArray();
         _mostUrgentAlarm = alarms.Count > 0 ? alarms[0] : null;
         _alarmCount = alarms.Count;
-        _goodCount = snapshot.FindTag(machine.Id, LineTagNames.GoodCount);
-        _scrapCount = snapshot.FindTag(machine.Id, LineTagNames.ScrapCount);
 
+        Invalidate();
+    }
+
+    /// <summary>Makinenin bu vardiyadaki OEE'si; henüz yüklenmediyse null.</summary>
+    public void ShowKpi(OeeResult? shiftKpi)
+    {
+        _shiftKpi = shiftKpi;
         Invalidate();
     }
 
@@ -95,7 +100,8 @@ internal sealed class MachineTile : Control
             top += GaugeRenderer.Height + GaugeSpacing;
         }
 
-        DrawCounters(graphics, new Rectangle(ContentPadding, Height - ContentPadding - FooterHeight, contentWidth, FooterHeight));
+        int footerTop = Height - ContentPadding - (2 * FooterLineHeight);
+        DrawShiftKpi(graphics, new Rectangle(ContentPadding, footerTop, contentWidth, 2 * FooterLineHeight));
         DrawBorder(graphics);
     }
 
@@ -166,26 +172,36 @@ internal sealed class MachineTile : Control
             TextFormatFlags.Left);
     }
 
-    private void DrawCounters(Graphics graphics, Rectangle bounds)
+    private void DrawShiftKpi(Graphics graphics, Rectangle bounds)
     {
-        if (_goodCount?.Value is not { } good || _scrapCount?.Value is not { } scrap)
+        var firstLine = bounds with { Height = FooterLineHeight };
+        var secondLine = bounds with { Y = bounds.Y + FooterLineHeight, Height = FooterLineHeight };
+
+        if (_shiftKpi is null)
         {
+            DrawText(graphics, UiText.KpiLoading, HmiTheme.SmallFont, firstLine, HmiTheme.TextMuted, TextFormatFlags.Left);
             return;
         }
 
-        long goodParts = (long)good.Value;
-        long scrapParts = (long)scrap.Value;
-        long totalParts = goodParts + scrapParts;
-        double scrapRatio = totalParts == 0 ? 0 : (double)scrapParts / totalParts;
+        DrawText(
+            graphics,
+            UiText.TileKpi(
+                ValueFormatter.FormatPercent(_shiftKpi.Oee),
+                ValueFormatter.FormatPercent(_shiftKpi.Availability),
+                ValueFormatter.FormatPercent(_shiftKpi.Performance),
+                ValueFormatter.FormatPercent(_shiftKpi.Quality)),
+            HmiTheme.CaptionBoldFont,
+            firstLine,
+            HmiTheme.TextPrimary,
+            TextFormatFlags.Left);
 
         DrawText(
             graphics,
-            UiText.ProductionCounters(
-                ValueFormatter.FormatCount(goodParts),
-                ValueFormatter.FormatCount(scrapParts),
-                ValueFormatter.FormatPercent(scrapRatio)),
+            UiText.ShiftGoodAndScrap(
+                ValueFormatter.FormatCount(_shiftKpi.GoodCount),
+                ValueFormatter.FormatCount(_shiftKpi.ScrapCount)),
             HmiTheme.SmallFont,
-            bounds,
+            secondLine,
             HmiTheme.TextSecondary,
             TextFormatFlags.Left);
     }

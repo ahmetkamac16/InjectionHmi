@@ -1,13 +1,15 @@
 using System.ComponentModel;
+using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.WinForms.Controls;
+using InjectionHmi.WinForms.Presenters;
 using InjectionHmi.WinForms.Shell;
 using InjectionHmi.WinForms.Theme;
 
 namespace InjectionHmi.WinForms.Screens;
 
 /// <summary>
-/// Seviye 1 – Hat genel bakış: makine kutuları ve hat seviyesindeki ekipman.
+/// Seviye 1 – Hat genel bakış: makine kutuları, hattın vardiya OEE'si ve hat seviyesindeki ekipman.
 /// Bir makine kutusuna tıklanınca o makinenin detay ekranı istenir.
 /// </summary>
 internal sealed class OverviewScreen : UserControl, IHmiScreen
@@ -18,9 +20,18 @@ internal sealed class OverviewScreen : UserControl, IHmiScreen
     private readonly FlowLayoutPanel _tilePanel = new();
     private readonly LinePanel _linePanel = new();
     private readonly Dictionary<int, MachineTile> _machineTiles = [];
+    private readonly ShiftKpiPresenter _kpiPresenter;
+    private readonly System.Windows.Forms.Timer _kpiTimer = new() { Interval = ShiftKpiPresenter.RefreshIntervalMilliseconds };
 
-    public OverviewScreen()
+    private ShiftKpiReport? _kpiReport;
+    private bool _isLoadingKpi;
+    private bool _hasRequestedKpi;
+
+    public OverviewScreen(ShiftKpiPresenter kpiPresenter)
     {
+        ArgumentNullException.ThrowIfNull(kpiPresenter);
+        _kpiPresenter = kpiPresenter;
+
         BackColor = HmiTheme.Background;
 
         _tilePanel.Dock = DockStyle.Fill;
@@ -32,6 +43,10 @@ internal sealed class OverviewScreen : UserControl, IHmiScreen
         _tilePanel.Controls.Add(_linePanel);
 
         Controls.Add(_tilePanel);
+
+        _linePanel.ShowKpi(report: null);
+        _kpiTimer.Tick += async (_, _) => await ReloadKpiAsync();
+        _kpiTimer.Start();
     }
 
     public event EventHandler<int>? MachineSelected;
@@ -59,12 +74,60 @@ internal sealed class OverviewScreen : UserControl, IHmiScreen
             }
 
             tile.ShowMachine(machine, snapshot);
+            tile.ShowKpi(_kpiReport?.FindMachine(machine.Id));
         }
 
         RemoveTilesOfDeletedMachines(snapshot);
         _linePanel.ShowLine(snapshot);
 
         _tilePanel.ResumeLayout();
+
+        // İlk görüntüde vardiya OEE'si beklemeden yüklensin.
+        if (!_hasRequestedKpi && snapshot.Machines.Count > 0)
+        {
+            _hasRequestedKpi = true;
+            _ = ReloadKpiAsync();
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _kpiTimer.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private async Task ReloadKpiAsync()
+    {
+        if (_isLoadingKpi)
+        {
+            return;
+        }
+
+        _isLoadingKpi = true;
+
+        try
+        {
+            _kpiReport = await _kpiPresenter.LoadAsync(shiftOffset: 0, CancellationToken.None);
+
+            foreach ((int machineId, MachineTile tile) in _machineTiles)
+            {
+                tile.ShowKpi(_kpiReport.FindMachine(machineId));
+            }
+
+            _linePanel.ShowKpi(_kpiReport);
+        }
+        catch (Exception)
+        {
+            // Bağlantı kopmuş olabilir; zamanlayıcı bir sonraki turda tekrar dener.
+        }
+        finally
+        {
+            _isLoadingKpi = false;
+        }
     }
 
     private MachineTile CreateTile(int machineId)

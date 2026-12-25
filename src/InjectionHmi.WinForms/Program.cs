@@ -55,6 +55,7 @@ internal static class Program
         // Ekranlar ve presenter'lar
         builder.Services.AddSingleton<AlarmAcknowledgementPresenter>();
         builder.Services.AddSingleton<MachineDetailPresenter>();
+        builder.Services.AddSingleton<ShiftKpiPresenter>();
         builder.Services.AddSingleton<OverviewScreen>();
         builder.Services.AddSingleton<MachineDetailScreen>();
         builder.Services.AddSingleton<AlarmSummaryScreen>();
