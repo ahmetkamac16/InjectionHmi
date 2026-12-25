@@ -1,0 +1,87 @@
+# ------------------------------------------------------------
+# Derleme çıktıları
+# ------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm64/
+publish/
+artifacts/
+*.nupkg
+*.snupkg
+
+# ------------------------------------------------------------
+# Visual Studio / Rider / VS Code
+# ------------------------------------------------------------
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# ------------------------------------------------------------
+# Test ve kapsam raporları
+# ------------------------------------------------------------
+[Tt]est[Rr]esult*/
+*.trx
+coverage/
+coverage*.json
+coverage*.xml
+*.coverage
+*.coveragexml
+
+# ------------------------------------------------------------
+# NuGet
+# ------------------------------------------------------------
+packages/
+*.nuget.props
+*.nuget.targets
+
+# ------------------------------------------------------------
+# GİZLİLİK: yapılandırma ve gizli bilgiler (asla commit'lenmez)
+# ------------------------------------------------------------
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.env
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+
+# ------------------------------------------------------------
+# Veritabanı dosyaları (LocalDB / yedekler)
+# ------------------------------------------------------------
+*.mdf
+*.ldf
+*.ndf
+*.bak
+
+# ------------------------------------------------------------
+# Loglar ve geçici dosyalar
+# ------------------------------------------------------------
+logs/
+*.log
+*.tmp
+*.temp
+~$*
+
+# ------------------------------------------------------------
+# İşletim sistemi
+# ------------------------------------------------------------
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
