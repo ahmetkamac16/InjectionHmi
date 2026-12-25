@@ -78,6 +78,246 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                     b.HasIndex("TagId");
 
                     b.ToTable("AlarmDefinitions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "IMM01.CushionLow",
+                            Condition = "BelowThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 90,
+                            IsEnabled = true,
+                            Message = "Yastık düşük",
+                            OperatorAction = "Çek valfi ve malzeme beslemesini kontrol et; son parçaları karantinaya al",
+                            Priority = "High",
+                            TagId = 2,
+                            Threshold = 3.0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "IMM01.MoldTemperatureDeviation",
+                            Condition = "DeviationFromTarget",
+                            Deadband = 1.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Kalıp sıcaklığı sapması",
+                            OperatorAction = "TCU su akışını ve hortumları kontrol et",
+                            Priority = "Medium",
+                            TagId = 5,
+                            Threshold = 5.0
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "IMM01.HydraulicOilHigh",
+                            Condition = "AboveThreshold",
+                            Deadband = 2.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Hidrolik yağ sıcaklığı yüksek",
+                            OperatorAction = "Soğutma suyunu kontrol et; bakımı çağır",
+                            Priority = "High",
+                            TagId = 6,
+                            Threshold = 55.0
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "IMM01.CycleTimeDrift",
+                            Condition = "AboveThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 150,
+                            IsEnabled = true,
+                            Message = "Çevrim süresi kayması",
+                            OperatorAction = "Kalıp açma ve robot zamanlamasını incele",
+                            Priority = "Low",
+                            TagId = 1,
+                            Threshold = 30.800000000000001
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "IMM02.CushionLow",
+                            Condition = "BelowThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 90,
+                            IsEnabled = true,
+                            Message = "Yastık düşük",
+                            OperatorAction = "Çek valfi ve malzeme beslemesini kontrol et; son parçaları karantinaya al",
+                            Priority = "High",
+                            TagId = 12,
+                            Threshold = 3.0
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Code = "IMM02.MoldTemperatureDeviation",
+                            Condition = "DeviationFromTarget",
+                            Deadband = 1.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Kalıp sıcaklığı sapması",
+                            OperatorAction = "TCU su akışını ve hortumları kontrol et",
+                            Priority = "Medium",
+                            TagId = 15,
+                            Threshold = 5.0
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "IMM02.HydraulicOilHigh",
+                            Condition = "AboveThreshold",
+                            Deadband = 2.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Hidrolik yağ sıcaklığı yüksek",
+                            OperatorAction = "Soğutma suyunu kontrol et; bakımı çağır",
+                            Priority = "High",
+                            TagId = 16,
+                            Threshold = 55.0
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Code = "IMM02.CycleTimeDrift",
+                            Condition = "AboveThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 150,
+                            IsEnabled = true,
+                            Message = "Çevrim süresi kayması",
+                            OperatorAction = "Kalıp açma ve robot zamanlamasını incele",
+                            Priority = "Low",
+                            TagId = 11,
+                            Threshold = 30.800000000000001
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Code = "IMM03.CushionLow",
+                            Condition = "BelowThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 90,
+                            IsEnabled = true,
+                            Message = "Yastık düşük",
+                            OperatorAction = "Çek valfi ve malzeme beslemesini kontrol et; son parçaları karantinaya al",
+                            Priority = "High",
+                            TagId = 22,
+                            Threshold = 3.0
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Code = "IMM03.MoldTemperatureDeviation",
+                            Condition = "DeviationFromTarget",
+                            Deadband = 1.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Kalıp sıcaklığı sapması",
+                            OperatorAction = "TCU su akışını ve hortumları kontrol et",
+                            Priority = "Medium",
+                            TagId = 25,
+                            Threshold = 5.0
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Code = "IMM03.HydraulicOilHigh",
+                            Condition = "AboveThreshold",
+                            Deadband = 2.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Hidrolik yağ sıcaklığı yüksek",
+                            OperatorAction = "Soğutma suyunu kontrol et; bakımı çağır",
+                            Priority = "High",
+                            TagId = 26,
+                            Threshold = 55.0
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Code = "IMM03.CycleTimeDrift",
+                            Condition = "AboveThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 150,
+                            IsEnabled = true,
+                            Message = "Çevrim süresi kayması",
+                            OperatorAction = "Kalıp açma ve robot zamanlamasını incele",
+                            Priority = "Low",
+                            TagId = 21,
+                            Threshold = 30.800000000000001
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Code = "IMM04.CushionLow",
+                            Condition = "BelowThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 90,
+                            IsEnabled = true,
+                            Message = "Yastık düşük",
+                            OperatorAction = "Çek valfi ve malzeme beslemesini kontrol et; son parçaları karantinaya al",
+                            Priority = "High",
+                            TagId = 32,
+                            Threshold = 3.0
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Code = "IMM04.MoldTemperatureDeviation",
+                            Condition = "DeviationFromTarget",
+                            Deadband = 1.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Kalıp sıcaklığı sapması",
+                            OperatorAction = "TCU su akışını ve hortumları kontrol et",
+                            Priority = "Medium",
+                            TagId = 35,
+                            Threshold = 5.0
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Code = "IMM04.HydraulicOilHigh",
+                            Condition = "AboveThreshold",
+                            Deadband = 2.0,
+                            DelaySeconds = 30,
+                            IsEnabled = true,
+                            Message = "Hidrolik yağ sıcaklığı yüksek",
+                            OperatorAction = "Soğutma suyunu kontrol et; bakımı çağır",
+                            Priority = "High",
+                            TagId = 36,
+                            Threshold = 55.0
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Code = "IMM04.CycleTimeDrift",
+                            Condition = "AboveThreshold",
+                            Deadband = 0.5,
+                            DelaySeconds = 150,
+                            IsEnabled = true,
+                            Message = "Çevrim süresi kayması",
+                            OperatorAction = "Kalıp açma ve robot zamanlamasını incele",
+                            Priority = "Low",
+                            TagId = 31,
+                            Threshold = 30.800000000000001
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Code = "L1.Dryer.DewPointHigh",
+                            Condition = "AboveThreshold",
+                            Deadband = 2.0,
+                            DelaySeconds = 60,
+                            IsEnabled = true,
+                            Message = "Kurutucu çiğ noktası yüksek",
+                            OperatorAction = "Kurutucuyu kontrol et; nemli malzemeyi besleme",
+                            Priority = "Medium",
+                            TagId = 41,
+                            Threshold = -20.0
+                        });
                 });
 
             modelBuilder.Entity("InjectionHmi.Core.Alarms.AlarmEvent", b =>
@@ -165,6 +405,48 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Machines", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "IMM01",
+                            IdealCycleTimeSeconds = 28.0,
+                            LineCode = "L1",
+                            Name = "Enjeksiyon Makinesi 1",
+                            State = "Unknown",
+                            StateChangedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "IMM02",
+                            IdealCycleTimeSeconds = 28.0,
+                            LineCode = "L1",
+                            Name = "Enjeksiyon Makinesi 2",
+                            State = "Unknown",
+                            StateChangedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "IMM03",
+                            IdealCycleTimeSeconds = 28.0,
+                            LineCode = "L1",
+                            Name = "Enjeksiyon Makinesi 3",
+                            State = "Unknown",
+                            StateChangedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "IMM04",
+                            IdealCycleTimeSeconds = 28.0,
+                            LineCode = "L1",
+                            Name = "Enjeksiyon Makinesi 4",
+                            State = "Unknown",
+                            StateChangedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("InjectionHmi.Core.Machines.MachineStateLog", b =>
@@ -287,6 +569,544 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Tags", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DataType = "Double",
+                            Deadband = 0.20000000000000001,
+                            Description = "Çevrim süresi",
+                            HighLimit = 31.0,
+                            LowLimit = 26.0,
+                            MachineId = 1,
+                            Name = "CycleTime",
+                            NodeId = "ns=2;s=L1.IMM01.CycleTime",
+                            TargetValue = 28.0,
+                            Unit = "s"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DataType = "Double",
+                            Deadband = 0.10000000000000001,
+                            Description = "Malzeme yastığı",
+                            HighLimit = 8.0,
+                            LowLimit = 3.0,
+                            MachineId = 1,
+                            Name = "Cushion",
+                            NodeId = "ns=2;s=L1.IMM01.Cushion",
+                            TargetValue = 5.0,
+                            Unit = "mm"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DataType = "Double",
+                            Deadband = 10.0,
+                            Description = "Tepe enjeksiyon basıncı",
+                            HighLimit = 1250.0,
+                            LowLimit = 950.0,
+                            MachineId = 1,
+                            Name = "InjectionPressurePeak",
+                            NodeId = "ns=2;s=L1.IMM01.InjectionPressurePeak",
+                            TargetValue = 1100.0,
+                            Unit = "bar"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Ergiyik sıcaklığı",
+                            HighLimit = 240.0,
+                            LowLimit = 220.0,
+                            MachineId = 1,
+                            Name = "MeltTemperature",
+                            NodeId = "ns=2;s=L1.IMM01.MeltTemperature",
+                            TargetValue = 230.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            DataType = "Double",
+                            Deadband = 0.29999999999999999,
+                            Description = "Kalıp sıcaklığı",
+                            HighLimit = 65.0,
+                            LowLimit = 55.0,
+                            MachineId = 1,
+                            Name = "MoldTemperature",
+                            NodeId = "ns=2;s=L1.IMM01.MoldTemperature",
+                            TargetValue = 60.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Hidrolik yağ sıcaklığı",
+                            HighLimit = 55.0,
+                            LowLimit = 35.0,
+                            MachineId = 1,
+                            Name = "HydraulicOilTemp",
+                            NodeId = "ns=2;s=L1.IMM01.HydraulicOilTemp",
+                            TargetValue = 45.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            DataType = "Double",
+                            Deadband = 5.0,
+                            Description = "Kapama kuvveti",
+                            HighLimit = 840.0,
+                            LowLimit = 760.0,
+                            MachineId = 1,
+                            Name = "ClampForce",
+                            NodeId = "ns=2;s=L1.IMM01.ClampForce",
+                            TargetValue = 800.0,
+                            Unit = "kN"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            DataType = "Int32",
+                            Deadband = 0.0,
+                            Description = "Makine durumu",
+                            MachineId = 1,
+                            Name = "MachineState",
+                            NodeId = "ns=2;s=L1.IMM01.MachineState",
+                            Unit = ""
+                        },
+                        new
+                        {
+                            Id = 9,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "İyi parça sayacı",
+                            MachineId = 1,
+                            Name = "GoodCount",
+                            NodeId = "ns=2;s=L1.IMM01.GoodCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "Hurda sayacı",
+                            MachineId = 1,
+                            Name = "ScrapCount",
+                            NodeId = "ns=2;s=L1.IMM01.ScrapCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            DataType = "Double",
+                            Deadband = 0.20000000000000001,
+                            Description = "Çevrim süresi",
+                            HighLimit = 31.0,
+                            LowLimit = 26.0,
+                            MachineId = 2,
+                            Name = "CycleTime",
+                            NodeId = "ns=2;s=L1.IMM02.CycleTime",
+                            TargetValue = 28.0,
+                            Unit = "s"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            DataType = "Double",
+                            Deadband = 0.10000000000000001,
+                            Description = "Malzeme yastığı",
+                            HighLimit = 8.0,
+                            LowLimit = 3.0,
+                            MachineId = 2,
+                            Name = "Cushion",
+                            NodeId = "ns=2;s=L1.IMM02.Cushion",
+                            TargetValue = 5.0,
+                            Unit = "mm"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            DataType = "Double",
+                            Deadband = 10.0,
+                            Description = "Tepe enjeksiyon basıncı",
+                            HighLimit = 1250.0,
+                            LowLimit = 950.0,
+                            MachineId = 2,
+                            Name = "InjectionPressurePeak",
+                            NodeId = "ns=2;s=L1.IMM02.InjectionPressurePeak",
+                            TargetValue = 1100.0,
+                            Unit = "bar"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Ergiyik sıcaklığı",
+                            HighLimit = 240.0,
+                            LowLimit = 220.0,
+                            MachineId = 2,
+                            Name = "MeltTemperature",
+                            NodeId = "ns=2;s=L1.IMM02.MeltTemperature",
+                            TargetValue = 230.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            DataType = "Double",
+                            Deadband = 0.29999999999999999,
+                            Description = "Kalıp sıcaklığı",
+                            HighLimit = 65.0,
+                            LowLimit = 55.0,
+                            MachineId = 2,
+                            Name = "MoldTemperature",
+                            NodeId = "ns=2;s=L1.IMM02.MoldTemperature",
+                            TargetValue = 60.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Hidrolik yağ sıcaklığı",
+                            HighLimit = 55.0,
+                            LowLimit = 35.0,
+                            MachineId = 2,
+                            Name = "HydraulicOilTemp",
+                            NodeId = "ns=2;s=L1.IMM02.HydraulicOilTemp",
+                            TargetValue = 45.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            DataType = "Double",
+                            Deadband = 5.0,
+                            Description = "Kapama kuvveti",
+                            HighLimit = 840.0,
+                            LowLimit = 760.0,
+                            MachineId = 2,
+                            Name = "ClampForce",
+                            NodeId = "ns=2;s=L1.IMM02.ClampForce",
+                            TargetValue = 800.0,
+                            Unit = "kN"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            DataType = "Int32",
+                            Deadband = 0.0,
+                            Description = "Makine durumu",
+                            MachineId = 2,
+                            Name = "MachineState",
+                            NodeId = "ns=2;s=L1.IMM02.MachineState",
+                            Unit = ""
+                        },
+                        new
+                        {
+                            Id = 19,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "İyi parça sayacı",
+                            MachineId = 2,
+                            Name = "GoodCount",
+                            NodeId = "ns=2;s=L1.IMM02.GoodCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "Hurda sayacı",
+                            MachineId = 2,
+                            Name = "ScrapCount",
+                            NodeId = "ns=2;s=L1.IMM02.ScrapCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            DataType = "Double",
+                            Deadband = 0.20000000000000001,
+                            Description = "Çevrim süresi",
+                            HighLimit = 31.0,
+                            LowLimit = 26.0,
+                            MachineId = 3,
+                            Name = "CycleTime",
+                            NodeId = "ns=2;s=L1.IMM03.CycleTime",
+                            TargetValue = 28.0,
+                            Unit = "s"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            DataType = "Double",
+                            Deadband = 0.10000000000000001,
+                            Description = "Malzeme yastığı",
+                            HighLimit = 8.0,
+                            LowLimit = 3.0,
+                            MachineId = 3,
+                            Name = "Cushion",
+                            NodeId = "ns=2;s=L1.IMM03.Cushion",
+                            TargetValue = 5.0,
+                            Unit = "mm"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            DataType = "Double",
+                            Deadband = 10.0,
+                            Description = "Tepe enjeksiyon basıncı",
+                            HighLimit = 1250.0,
+                            LowLimit = 950.0,
+                            MachineId = 3,
+                            Name = "InjectionPressurePeak",
+                            NodeId = "ns=2;s=L1.IMM03.InjectionPressurePeak",
+                            TargetValue = 1100.0,
+                            Unit = "bar"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Ergiyik sıcaklığı",
+                            HighLimit = 240.0,
+                            LowLimit = 220.0,
+                            MachineId = 3,
+                            Name = "MeltTemperature",
+                            NodeId = "ns=2;s=L1.IMM03.MeltTemperature",
+                            TargetValue = 230.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            DataType = "Double",
+                            Deadband = 0.29999999999999999,
+                            Description = "Kalıp sıcaklığı",
+                            HighLimit = 65.0,
+                            LowLimit = 55.0,
+                            MachineId = 3,
+                            Name = "MoldTemperature",
+                            NodeId = "ns=2;s=L1.IMM03.MoldTemperature",
+                            TargetValue = 60.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Hidrolik yağ sıcaklığı",
+                            HighLimit = 55.0,
+                            LowLimit = 35.0,
+                            MachineId = 3,
+                            Name = "HydraulicOilTemp",
+                            NodeId = "ns=2;s=L1.IMM03.HydraulicOilTemp",
+                            TargetValue = 45.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            DataType = "Double",
+                            Deadband = 5.0,
+                            Description = "Kapama kuvveti",
+                            HighLimit = 840.0,
+                            LowLimit = 760.0,
+                            MachineId = 3,
+                            Name = "ClampForce",
+                            NodeId = "ns=2;s=L1.IMM03.ClampForce",
+                            TargetValue = 800.0,
+                            Unit = "kN"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            DataType = "Int32",
+                            Deadband = 0.0,
+                            Description = "Makine durumu",
+                            MachineId = 3,
+                            Name = "MachineState",
+                            NodeId = "ns=2;s=L1.IMM03.MachineState",
+                            Unit = ""
+                        },
+                        new
+                        {
+                            Id = 29,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "İyi parça sayacı",
+                            MachineId = 3,
+                            Name = "GoodCount",
+                            NodeId = "ns=2;s=L1.IMM03.GoodCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "Hurda sayacı",
+                            MachineId = 3,
+                            Name = "ScrapCount",
+                            NodeId = "ns=2;s=L1.IMM03.ScrapCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            DataType = "Double",
+                            Deadband = 0.20000000000000001,
+                            Description = "Çevrim süresi",
+                            HighLimit = 31.0,
+                            LowLimit = 26.0,
+                            MachineId = 4,
+                            Name = "CycleTime",
+                            NodeId = "ns=2;s=L1.IMM04.CycleTime",
+                            TargetValue = 28.0,
+                            Unit = "s"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            DataType = "Double",
+                            Deadband = 0.10000000000000001,
+                            Description = "Malzeme yastığı",
+                            HighLimit = 8.0,
+                            LowLimit = 3.0,
+                            MachineId = 4,
+                            Name = "Cushion",
+                            NodeId = "ns=2;s=L1.IMM04.Cushion",
+                            TargetValue = 5.0,
+                            Unit = "mm"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            DataType = "Double",
+                            Deadband = 10.0,
+                            Description = "Tepe enjeksiyon basıncı",
+                            HighLimit = 1250.0,
+                            LowLimit = 950.0,
+                            MachineId = 4,
+                            Name = "InjectionPressurePeak",
+                            NodeId = "ns=2;s=L1.IMM04.InjectionPressurePeak",
+                            TargetValue = 1100.0,
+                            Unit = "bar"
+                        },
+                        new
+                        {
+                            Id = 34,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Ergiyik sıcaklığı",
+                            HighLimit = 240.0,
+                            LowLimit = 220.0,
+                            MachineId = 4,
+                            Name = "MeltTemperature",
+                            NodeId = "ns=2;s=L1.IMM04.MeltTemperature",
+                            TargetValue = 230.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            DataType = "Double",
+                            Deadband = 0.29999999999999999,
+                            Description = "Kalıp sıcaklığı",
+                            HighLimit = 65.0,
+                            LowLimit = 55.0,
+                            MachineId = 4,
+                            Name = "MoldTemperature",
+                            NodeId = "ns=2;s=L1.IMM04.MoldTemperature",
+                            TargetValue = 60.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            DataType = "Double",
+                            Deadband = 0.5,
+                            Description = "Hidrolik yağ sıcaklığı",
+                            HighLimit = 55.0,
+                            LowLimit = 35.0,
+                            MachineId = 4,
+                            Name = "HydraulicOilTemp",
+                            NodeId = "ns=2;s=L1.IMM04.HydraulicOilTemp",
+                            TargetValue = 45.0,
+                            Unit = "°C"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            DataType = "Double",
+                            Deadband = 5.0,
+                            Description = "Kapama kuvveti",
+                            HighLimit = 840.0,
+                            LowLimit = 760.0,
+                            MachineId = 4,
+                            Name = "ClampForce",
+                            NodeId = "ns=2;s=L1.IMM04.ClampForce",
+                            TargetValue = 800.0,
+                            Unit = "kN"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            DataType = "Int32",
+                            Deadband = 0.0,
+                            Description = "Makine durumu",
+                            MachineId = 4,
+                            Name = "MachineState",
+                            NodeId = "ns=2;s=L1.IMM04.MachineState",
+                            Unit = ""
+                        },
+                        new
+                        {
+                            Id = 39,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "İyi parça sayacı",
+                            MachineId = 4,
+                            Name = "GoodCount",
+                            NodeId = "ns=2;s=L1.IMM04.GoodCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            DataType = "UInt32",
+                            Deadband = 0.0,
+                            Description = "Hurda sayacı",
+                            MachineId = 4,
+                            Name = "ScrapCount",
+                            NodeId = "ns=2;s=L1.IMM04.ScrapCount",
+                            Unit = "adet"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            DataType = "Double",
+                            Deadband = 1.0,
+                            Description = "Kurutucu çiğ noktası",
+                            HighLimit = -30.0,
+                            Name = "DewPoint",
+                            NodeId = "ns=2;s=L1.Dryer.DewPoint",
+                            TargetValue = -40.0,
+                            Unit = "°C"
+                        });
                 });
 
             modelBuilder.Entity("InjectionHmi.Core.Tags.TagCurrentValue", b =>
