@@ -135,6 +135,10 @@ InjectionHmi.slnx
 - `WinForms` projesinin `Infrastructure`'a referansı **yalnızca** `Program.cs`'teki DI kaydı içindir (`services.AddInfrastructure(...)`).
 - Form ve UserControl'ler yalnızca gösterir ve olay iletir; mantık Presenter'larda ve Core servislerinde durur (MVP).
 - Ekranlar veritabanını doğrudan okumaz; `IHmiStateStore` üzerinden yayınlanan `HmiSnapshot`'ı gösterir.
+  Tek istisna trendlerdir: geçmiş veri Core'daki `ITagHistoryReader` arayüzü üzerinden, presenter aracılığıyla okunur.
+- Her ekran `Screens/` altında `IHmiScreen` uygulayan bir `UserControl`'dür; gezinme `MainForm` içindedir.
+  Ekran mantığı (veri yükleme, alarm onayı) `Presenters/` altındaki sınıflardadır.
+- ScottPlot yalnızca `Controls/TrendChart` içinde kullanılır.
   `SnapshotChanged` olayı arka plan thread'inden gelir, kontroller `BeginInvoke` ile UI thread'inde güncellenir.
 
 ---
