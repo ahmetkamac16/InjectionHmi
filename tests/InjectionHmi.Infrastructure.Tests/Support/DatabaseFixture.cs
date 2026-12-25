@@ -48,6 +48,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
             DELETE FROM [TagHistory];
             DELETE FROM [TagCurrentValues];
             DELETE FROM [ProductionCycles];
+            DELETE FROM [WorkOrders];
+            DELETE FROM [DowntimeEvents];
             DELETE FROM [MachineStateLogs];
             UPDATE [Machines] SET [State] = N'Unknown', [StateChangedAt] = '2026-01-01T00:00:00';
             """);

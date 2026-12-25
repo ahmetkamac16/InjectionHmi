@@ -364,6 +364,134 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                     b.ToTable("AlarmEvents", (string)null);
                 });
 
+            modelBuilder.Entity("InjectionHmi.Core.Downtime.DowntimeEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("MachineId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReasonAssignedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("ReasonAssignedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("ReasonId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReasonId");
+
+                    b.HasIndex("MachineId", "StartedAt");
+
+                    b.ToTable("DowntimeEvents", (string)null);
+                });
+
+            modelBuilder.Entity("InjectionHmi.Core.Downtime.DowntimeReason", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("DowntimeReasons", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Category = "Planned",
+                            Code = "Break",
+                            Name = "Mola"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Category = "Planned",
+                            Code = "PlannedMaintenance",
+                            Name = "Planlı bakım"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Category = "Planned",
+                            Code = "MoldChange",
+                            Name = "Kalıp değişimi"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Category = "Unplanned",
+                            Code = "MachineBreakdown",
+                            Name = "Makine arızası"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Category = "Unplanned",
+                            Code = "MoldBreakdown",
+                            Name = "Kalıp arızası"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Category = "Unplanned",
+                            Code = "MaterialShortage",
+                            Name = "Malzeme bekleme"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Category = "Unplanned",
+                            Code = "QualityHold",
+                            Name = "Kalite onayı bekleme"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Category = "Unplanned",
+                            Code = "NoOperator",
+                            Name = "Operatör yok"
+                        });
+                });
+
             modelBuilder.Entity("InjectionHmi.Core.Machines.Machine", b =>
                 {
                     b.Property<int>("Id")
@@ -480,6 +608,72 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                     b.ToTable("MachineStateLogs", (string)null);
                 });
 
+            modelBuilder.Entity("InjectionHmi.Core.Production.Product", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CavityCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<double>("IdealCycleTimeSeconds")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Material")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Products", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CavityCount = 1,
+                            Code = "P-1001",
+                            IdealCycleTimeSeconds = 28.0,
+                            Material = "PP",
+                            Name = "Kapak"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CavityCount = 1,
+                            Code = "P-1002",
+                            IdealCycleTimeSeconds = 28.0,
+                            Material = "ABS",
+                            Name = "Bağlantı parçası"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CavityCount = 1,
+                            Code = "P-1003",
+                            IdealCycleTimeSeconds = 28.0,
+                            Material = "PC",
+                            Name = "Muhafaza"
+                        });
+                });
+
             modelBuilder.Entity("InjectionHmi.Core.Production.ProductionCycle", b =>
                 {
                     b.Property<long>("Id")
@@ -506,7 +700,12 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<int?>("WorkOrderId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("WorkOrderId");
 
                     b.HasIndex("MachineId", "CycleEnd");
 
@@ -1219,6 +1418,63 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                     b.ToTable("TagHistory", (string)null);
                 });
 
+            modelBuilder.Entity("InjectionHmi.Core.WorkOrders.WorkOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("GoodQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MachineId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("PlannedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScrapQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderNumber")
+                        .IsUnique();
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("MachineId", "Status");
+
+                    b.ToTable("WorkOrders", (string)null);
+                });
+
             modelBuilder.Entity("InjectionHmi.Core.Alarms.AlarmDefinition", b =>
                 {
                     b.HasOne("InjectionHmi.Core.Tags.Tag", null)
@@ -1237,6 +1493,20 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("InjectionHmi.Core.Downtime.DowntimeEvent", b =>
+                {
+                    b.HasOne("InjectionHmi.Core.Machines.Machine", null)
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InjectionHmi.Core.Downtime.DowntimeReason", null)
+                        .WithMany()
+                        .HasForeignKey("ReasonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("InjectionHmi.Core.Machines.MachineStateLog", b =>
                 {
                     b.HasOne("InjectionHmi.Core.Machines.Machine", null)
@@ -1253,6 +1523,11 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                         .HasForeignKey("MachineId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("InjectionHmi.Core.WorkOrders.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("InjectionHmi.Core.Tags.Tag", b =>
@@ -1277,6 +1552,21 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                     b.HasOne("InjectionHmi.Core.Tags.Tag", null)
                         .WithMany()
                         .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("InjectionHmi.Core.WorkOrders.WorkOrder", b =>
+                {
+                    b.HasOne("InjectionHmi.Core.Machines.Machine", null)
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InjectionHmi.Core.Production.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

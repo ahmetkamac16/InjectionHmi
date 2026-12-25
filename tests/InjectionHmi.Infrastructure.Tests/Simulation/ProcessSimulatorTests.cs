@@ -1,4 +1,5 @@
 using InjectionHmi.Core.Machines;
+using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.Infrastructure.Persistence;
 using InjectionHmi.Infrastructure.Persistence.Writers;
 using InjectionHmi.Infrastructure.Simulation;
@@ -81,6 +82,12 @@ public sealed class ProcessSimulatorTests(DatabaseFixture fixture) : IAsyncLifet
         Assert.True(cyclesAfterSecondStart - cyclesAfterFirstStart < SeedIds.MachineCount * 2);
         Assert.True(await context.TagHistory.AnyAsync());
         Assert.True(await context.MachineStateLogs.CountAsync() >= SeedIds.MachineCount);
+
+        // Her makinede bir aktif iş emri olmalı ve çevrimler iş emirlerine bağlanmış olmalı.
+        Assert.Equal(
+            SeedIds.MachineCount,
+            await context.WorkOrders.CountAsync(order => order.Status == WorkOrderStatus.Active));
+        Assert.True(await context.ProductionCycles.AnyAsync(cycle => cycle.WorkOrderId != null));
     }
 
     private async Task<int> CountCyclesAsync()

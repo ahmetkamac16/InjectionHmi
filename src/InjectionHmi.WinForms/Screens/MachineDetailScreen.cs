@@ -3,6 +3,7 @@ using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
+using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.WinForms.Controls;
 using InjectionHmi.WinForms.Localization;
 using InjectionHmi.WinForms.Presenters;
@@ -12,7 +13,8 @@ namespace InjectionHmi.WinForms.Screens;
 
 /// <summary>
 /// Seviye 3 – Makine detayı: proses değerleri bağlamlı göstergelerle ve son 30 dakikanın
-/// trendiyle; yanında makinenin alarmları ve vardiya OEE'si (bu vardiya / önceki vardiya).
+/// trendiyle; yanında aktif iş emri, makinenin alarmları, son duruşlar ve vardiya OEE'si
+/// (bu vardiya / önceki vardiya).
 /// </summary>
 internal sealed class MachineDetailScreen : UserControl, IHmiScreen
 {
@@ -43,6 +45,9 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
     private readonly Button _previousShiftButton = new();
     private readonly Button _currentShiftButton = new();
     private readonly ShiftKpiPresenter _kpiPresenter;
+    private readonly ProductionStatusPresenter _productionPresenter;
+    private readonly WorkOrderPanel _workOrderPanel = new() { Dock = DockStyle.Top };
+    private readonly DowntimeListPanel _downtimeListPanel = new() { Dock = DockStyle.Bottom };
     private readonly ContextGauge[] _gauges;
     private readonly TrendChart[] _trendCharts;
     private readonly AlarmListPanel _alarmListPanel;
@@ -54,17 +59,21 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
     private HmiSnapshot _snapshot = HmiSnapshot.Empty;
     private int _kpiShiftOffset;
     private bool _isLoadingKpi;
+    private bool _isLoadingProduction;
 
     public MachineDetailScreen(
         MachineDetailPresenter presenter,
         AlarmAcknowledgementPresenter alarmPresenter,
-        ShiftKpiPresenter kpiPresenter)
+        ShiftKpiPresenter kpiPresenter,
+        ProductionStatusPresenter productionPresenter)
     {
         ArgumentNullException.ThrowIfNull(presenter);
         ArgumentNullException.ThrowIfNull(alarmPresenter);
         ArgumentNullException.ThrowIfNull(kpiPresenter);
+        ArgumentNullException.ThrowIfNull(productionPresenter);
         _presenter = presenter;
         _kpiPresenter = kpiPresenter;
+        _productionPresenter = productionPresenter;
 
         BackColor = HmiTheme.Background;
         _gauges = _processTagNames.Select(_ => new ContextGauge { Dock = DockStyle.Fill }).ToArray();
@@ -79,6 +88,7 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         {
             await ReloadTrendsAsync();
             await ReloadKpiAsync();
+            await ReloadProductionAsync();
         };
     }
 
@@ -106,10 +116,13 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
             _kpiShiftOffset = 0;
             UpdateShiftButtons();
             _kpiPanel.ShowKpi(UiText.KpiLoading, oee: null);
+            _workOrderPanel.ShowLoading();
+            _downtimeListPanel.ShowDowntimes([], _productionPresenter.UtcNow);
         }
 
         _trendTimer.Start();
         _ = ReloadKpiAsync();
+        _ = ReloadProductionAsync();
     }
 
     /// <summary>Ekran gizlenince trend yenilemesi durur.</summary>
@@ -228,11 +241,14 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
             TextAlign = ContentAlignment.MiddleLeft,
         };
 
-        // Dock sırası: alarm listesi (Fill) en önce eklenir; alttan yukarı vardiya düğmeleri, OEE paneli.
+        // Dock sırası: sonra eklenen dışta yerleşir. Yukarıdan aşağı: iş emri, alarm başlığı,
+        // alarm listesi (kalan alan), son duruşlar, vardiya OEE'si, vardiya düğmeleri.
         section.Controls.Add(_alarmListPanel);
+        section.Controls.Add(_downtimeListPanel);
         section.Controls.Add(_kpiPanel);
         section.Controls.Add(CreateShiftButtons());
         section.Controls.Add(title);
+        section.Controls.Add(_workOrderPanel);
         return section;
     }
 
@@ -312,6 +328,39 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         finally
         {
             _isLoadingKpi = false;
+        }
+    }
+
+    private async Task ReloadProductionAsync()
+    {
+        if (_isLoadingProduction || _machineId is not { } machineId)
+        {
+            return;
+        }
+
+        _isLoadingProduction = true;
+
+        try
+        {
+            MachineProductionStatus status = await _productionPresenter.LoadAsync(machineId, CancellationToken.None);
+
+            // Yükleme sürerken başka makineye geçildiyse sonuç kullanılmaz.
+            if (_machineId != machineId)
+            {
+                return;
+            }
+
+            DateTime nowUtc = _productionPresenter.UtcNow;
+            _workOrderPanel.ShowStatus(status, nowUtc);
+            _downtimeListPanel.ShowDowntimes(status.RecentDowntimes, nowUtc);
+        }
+        catch (Exception)
+        {
+            // Bağlantı kopmuş olabilir; zamanlayıcı bir sonraki turda tekrar dener.
+        }
+        finally
+        {
+            _isLoadingProduction = false;
         }
     }
 

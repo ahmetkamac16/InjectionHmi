@@ -1,3 +1,4 @@
+using InjectionHmi.Core.Downtime;
 using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Production;
@@ -54,6 +55,35 @@ public sealed class ShiftKpiReaderTests(DatabaseFixture fixture) : IAsyncLifetim
 
         Assert.Equal("V1", report.Period.Shift.Code);
         Assert.Equal(0, report.Line.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetReportAsync_PlannedDowntime_IsSubtractedFromPlannedTime()
+    {
+        await using (HmiDbContext context = fixture.ContextFactory.CreateDbContext())
+        {
+            // 1 saat çalıştı, 30 dk mola, 30 dk arıza.
+            MachineStateLog running = MachineStateLog.Start(SeedIds.Imm01, MachineState.Running, _shiftStartUtc);
+            running.Close(_shiftStartUtc.AddHours(1));
+            context.MachineStateLogs.Add(running);
+            context.MachineStateLogs.Add(MachineStateLog.Start(SeedIds.Imm01, MachineState.Idle, _shiftStartUtc.AddHours(1)));
+
+            DowntimeEvent breakTime = DowntimeEvent.Start(SeedIds.Imm01, _shiftStartUtc.AddHours(1));
+            breakTime.End(_shiftStartUtc.AddMinutes(90));
+            breakTime.AssignReason(SeedIds.BreakReason, "Operator01", _shiftStartUtc.AddHours(1));
+
+            DowntimeEvent breakdown = DowntimeEvent.Start(SeedIds.Imm01, _shiftStartUtc.AddMinutes(90));
+            breakdown.AssignReason(SeedIds.MachineBreakdownReason, "Operator01", _shiftStartUtc.AddMinutes(90));
+
+            context.DowntimeEvents.AddRange(breakTime, breakdown);
+            await context.SaveChangesAsync();
+        }
+
+        ShiftKpiReport report = await CreateReader().GetReportAsync(0, CancellationToken.None);
+
+        OeeResult imm01 = report.FindMachine(SeedIds.Imm01)!;
+        Assert.Equal(TimeSpan.FromMinutes(90), imm01.PlannedTime);
+        Assert.Equal(60.0 / 90, imm01.Availability, Precision);
     }
 
     private ShiftKpiReader CreateReader() =>

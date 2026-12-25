@@ -135,8 +135,8 @@ InjectionHmi.slnx
 - `WinForms` projesinin `Infrastructure`'a referansı **yalnızca** `Program.cs`'teki DI kaydı içindir (`services.AddInfrastructure(...)`).
 - Form ve UserControl'ler yalnızca gösterir ve olay iletir; mantık Presenter'larda ve Core servislerinde durur (MVP).
 - Ekranlar veritabanını doğrudan okumaz; `IHmiStateStore` üzerinden yayınlanan `HmiSnapshot`'ı gösterir.
-  İstisnalar presenter aracılığıyla okunan geçmiş ve hesaplanmış verilerdir: trendler (`ITagHistoryReader`)
-  ve vardiya OEE'si (`IShiftKpiReader`).
+  İstisnalar presenter aracılığıyla okunan geçmiş ve hesaplanmış verilerdir: trendler (`ITagHistoryReader`),
+  vardiya OEE'si (`IShiftKpiReader`) ve iş emri/duruş bilgisi (`IProductionStatusReader`).
 - Her ekran `Screens/` altında `IHmiScreen` uygulayan bir `UserControl`'dür; gezinme `MainForm` içindedir.
   Ekran mantığı (veri yükleme, alarm onayı) `Presenters/` altındaki sınıflardadır.
 - ScottPlot yalnızca `Controls/TrendChart` içinde kullanılır.
@@ -157,6 +157,11 @@ InjectionHmi.slnx
   (yalnızca o aralıkta hiç çevrim yoksa). Uygulama kapanırken makineler `Unknown` durumuna alınır.
 - Vardiyalar `Shifts` tablosundadır ve tesis saatine (`Plant:TimeZone`) göre tanımlıdır; gece yarısını geçebilir.
   OEE = Kullanılabilirlik × Performans × Kalite, Core'daki `OeeCalculator` ile hesaplanır; formül başka yerde tekrarlanmaz.
+  Planlı süre = vardiyanın geçen kısmı − planlı sebepli duruşlar (mola, planlı bakım, kalıp değişimi).
+- Duruş kayıtları makine durum değişikliğiyle açılır ve kapanır (Beklemede/Ayar/Arıza → açık, Çalışıyor/Bilinmiyor → kapalı);
+  bunu yalnızca `ProductionRecorder` (ve aynı kuralla geriye dönük veri üretimi) yapar. Duruş sebebi `IDowntimeService` ile atanır.
+- Çevrimler aktif iş emrine bağlanır; iş emri geçişleri (tamamlama, sıradakini başlatma) Core'daki `WorkOrderFlow` ile yapılır.
+  Simülasyonda iş emirlerini `WorkOrderPlanner` üretir; gerçek bir tesiste bu iş planlama sisteminindir.
 - Anlık değerler `TagCurrentValues` tablosunda (tag başına tek satır, güncellenir), geçmiş değerler `TagHistory` tablosunda (yalnızca ekleme) tutulur.
 - Her proses değeri **değer + zaman damgası + kalite** (`Value`, `SourceTimestamp`, `Quality`) ile taşınır ve saklanır.
 - Tarih/saat değerleri UTC olarak saklanır, arayüzde yerel saate çevrilir. `DateTime.Now` yerine `IClock` soyutlaması kullanılır.

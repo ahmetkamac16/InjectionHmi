@@ -11,7 +11,7 @@ namespace InjectionHmi.Infrastructure.Simulation;
 
 /// <summary>
 /// Hattı simüle eder ve her turda sonuçları veritabanına yazar: tag değerleri, tamamlanan
-/// çevrimler ve makine durum değişiklikleri. Ekranlar bu verileri eşzamanlama döngüsü
+/// çevrimler ve makine durum değişiklikleri. Her makinede iş emri kuyruğunun dolu kalmasını da sağlar. Ekranlar bu verileri eşzamanlama döngüsü
 /// üzerinden, veritabanından okuyarak görür.
 /// </summary>
 internal sealed class ProcessSimulator(
@@ -26,6 +26,10 @@ internal sealed class ProcessSimulator(
     // Uzun bir duraklamadan (örn. bağlantı kopması) sonra model tek seferde çok ilerlemesin.
     private const int MaxTicksPerStep = 5;
 
+    // İş emri kuyruğu bu aralıkla kontrol edilir (gerçek zaman).
+    private static readonly TimeSpan _planningInterval = TimeSpan.FromSeconds(30);
+    private const int PlannerSeedOffset = 2000;
+
     private readonly Lock _gate = new();
     private readonly Dictionary<int, MachineFault> _machineFaults = [];
     private readonly Dictionary<int, MachineState> _requestedStates = [];
@@ -35,6 +39,8 @@ internal sealed class ProcessSimulator(
     // Yalnızca simülasyon döngüsünün thread'inde kullanılır.
     private SimulatedLine? _line;
     private DateTime? _lastTickAt;
+    private DateTime? _lastPlannedAt;
+    private readonly WorkOrderPlanner _planner = new(new Random(options.RandomSeed + PlannerSeedOffset));
 
     public bool IsEnabled => options.Enabled;
 
@@ -169,6 +175,7 @@ internal sealed class ProcessSimulator(
         _line ??= await LoadLineAsync(cancellationToken);
 
         DateTime now = clock.UtcNow;
+        await EnsureWorkOrdersAsync(now, cancellationToken);
         double elapsedSeconds = GetElapsedSeconds(now);
         LineTick tick;
 
@@ -195,6 +202,18 @@ internal sealed class ProcessSimulator(
         }
 
         await tagValueWriter.WriteAsync(tick.Samples, cancellationToken);
+    }
+
+    private async Task EnsureWorkOrdersAsync(DateTime now, CancellationToken cancellationToken)
+    {
+        if (_lastPlannedAt is { } lastPlannedAt && now - lastPlannedAt < _planningInterval)
+        {
+            return;
+        }
+
+        await using HmiDbContext context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await _planner.EnsureQueueAsync(context, now, cancellationToken);
+        _lastPlannedAt = now;
     }
 
     private double GetElapsedSeconds(DateTime now)

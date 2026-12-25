@@ -56,6 +56,7 @@ internal static class Program
         builder.Services.AddSingleton<AlarmAcknowledgementPresenter>();
         builder.Services.AddSingleton<MachineDetailPresenter>();
         builder.Services.AddSingleton<ShiftKpiPresenter>();
+        builder.Services.AddSingleton<ProductionStatusPresenter>();
         builder.Services.AddSingleton<OverviewScreen>();
         builder.Services.AddSingleton<MachineDetailScreen>();
         builder.Services.AddSingleton<AlarmSummaryScreen>();

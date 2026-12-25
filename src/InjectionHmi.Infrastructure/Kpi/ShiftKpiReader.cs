@@ -1,4 +1,5 @@
 using InjectionHmi.Core.Common;
+using InjectionHmi.Core.Downtime;
 using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Shifts;
@@ -10,7 +11,8 @@ namespace InjectionHmi.Infrastructure.Kpi;
 
 /// <summary>
 /// Vardiya OEE'sini veritabanındaki durum kayıtlarından ve çevrimlerden hesaplar.
-/// Planlı süre şimdilik vardiyanın geçen kısmıdır; planlı duruşlar sonraki adımda düşülecek.
+/// Planlı süre, vardiyanın geçen kısmından planlı sebepli duruşların (mola, planlı bakım,
+/// kalıp değişimi) düşülmesiyle bulunur.
 /// </summary>
 internal sealed class ShiftKpiReader(
     IDbContextFactory<HmiDbContext> contextFactory,
@@ -41,6 +43,20 @@ internal sealed class ShiftKpiReader(
             .Where(log => log.StartedAt < windowEnd && (log.EndedAt == null || log.EndedAt > windowStart))
             .ToListAsync(cancellationToken);
 
+        List<DowntimeEvent> downtimes = await context.DowntimeEvents
+            .AsNoTracking()
+            .Where(downtime => downtime.ReasonId != null
+                && downtime.StartedAt < windowEnd
+                && (downtime.EndedAt == null || downtime.EndedAt > windowStart))
+            .ToListAsync(cancellationToken);
+
+        HashSet<int> plannedReasonIds = (await context.DowntimeReasons
+                .AsNoTracking()
+                .Where(reason => reason.Category == DowntimeCategory.Planned)
+                .Select(reason => reason.Id)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+
         var cycleCounts = await context.ProductionCycles
             .AsNoTracking()
             .Where(cycle => cycle.CycleEnd >= windowStart && cycle.CycleEnd < windowEnd)
@@ -53,7 +69,7 @@ internal sealed class ShiftKpiReader(
             })
             .ToDictionaryAsync(counts => counts.MachineId, cancellationToken);
 
-        TimeSpan plannedTime = windowEnd > windowStart ? windowEnd - windowStart : TimeSpan.Zero;
+        TimeSpan elapsedTime = windowEnd > windowStart ? windowEnd - windowStart : TimeSpan.Zero;
         var inputs = new List<(int MachineId, OeeInput Input)>();
 
         foreach (Machine machine in machines)
@@ -62,6 +78,14 @@ internal sealed class ShiftKpiReader(
                 stateLogs.Where(log => log.MachineId == machine.Id),
                 windowStart,
                 windowEnd);
+
+            TimeSpan plannedDowntime = PlannedDowntimeCalculator.GetPlannedDowntime(
+                downtimes.Where(downtime => downtime.MachineId == machine.Id),
+                plannedReasonIds,
+                windowStart,
+                windowEnd);
+
+            TimeSpan plannedTime = elapsedTime - plannedDowntime;
 
             int total = cycleCounts.TryGetValue(machine.Id, out var counts) ? counts.Total : 0;
             int scrap = counts?.Scrap ?? 0;
