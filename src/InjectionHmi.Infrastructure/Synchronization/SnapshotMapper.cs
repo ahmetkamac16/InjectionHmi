@@ -24,12 +24,13 @@ internal static class SnapshotMapper
             tag.Limits,
             currentValue?.ToTagValue());
 
-    public static AlarmSnapshot ToSnapshot(AlarmEvent alarm, AlarmDefinition definition) =>
+    public static AlarmSnapshot ToSnapshot(AlarmEvent alarm, AlarmDefinition definition, int? machineId) =>
         new(
             alarm.Id,
             definition.Id,
             definition.Code,
             definition.TagId,
+            machineId,
             definition.Priority,
             alarm.State,
             alarm.RaisedAt,

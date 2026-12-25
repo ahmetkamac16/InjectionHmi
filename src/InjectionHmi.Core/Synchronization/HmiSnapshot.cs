@@ -17,6 +17,17 @@ public sealed record HmiSnapshot(
 
     public int ActiveAlarmCount => Alarms.Count(alarm => alarm.IsActive);
 
+    /// <param name="machineId">Hat seviyesindeki tag'ler için null.</param>
+    public TagSnapshot? FindTag(int? machineId, string tagName) =>
+        Tags.FirstOrDefault(tag => tag.MachineId == machineId && tag.Name == tagName);
+
+    /// <summary>Bir makinenin alarmları, operatörün ilgilenmesi gereken sırayla.</summary>
+    public IReadOnlyList<AlarmSnapshot> GetMachineAlarms(int machineId) =>
+        Alarms.Where(alarm => alarm.MachineId == machineId).OrderByUrgency();
+
+    public string? FindMachineCode(int? machineId) =>
+        machineId is null ? null : Machines.FirstOrDefault(machine => machine.Id == machineId)?.Code;
+
     /// <summary>
     /// Bağlantı koptuğunda gösterilecek görüntü: son bilinen değerler korunur
     /// ama kaliteleri Bad olarak işaretlenir (ekranda soluk ve "?" ile gösterilir).

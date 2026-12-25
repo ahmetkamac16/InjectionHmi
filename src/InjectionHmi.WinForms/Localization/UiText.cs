@@ -29,6 +29,18 @@ internal static class UiText
 
     public const string NoMachinesLoaded = "Makineler henüz yüklenmedi";
 
+    public const string NoValue = "—";
+
+    public const string UncertainValueMark = "?";
+
+    public const string AboveHighLimit = "▲ üst sınırın üzerinde";
+
+    public const string BelowLowLimit = "▼ alt sınırın altında";
+
+    public const string NoActiveAlarms = "Aktif alarm yok";
+
+    public const string LinePanelTitle = "Hat 1 · Ortak ekipman";
+
     public static string DescribeConnection(ConnectionStatus status) => status switch
     {
         ConnectionStatus.Connected => "Veritabanı: bağlı",
@@ -65,6 +77,26 @@ internal static class UiText
         MachineState.Fault => "Arıza",
         _ => "Bilinmiyor",
     };
+
+    public static string MachineStateLabel(MachineState state) => $"Durum: {DescribeMachineState(state)}";
+
+    public static string AdditionalAlarmCount(int count) => $"+{count}";
+
+    public static string ProductionCounters(string goodParts, string scrapParts, string scrapRate) =>
+        $"İyi: {goodParts}  ·  Hurda: {scrapParts}  ·  Hurda oranı: {scrapRate}";
+
+    public static string AlarmBannerMessage(string? machineCode, string message, string operatorAction)
+    {
+        string source = machineCode ?? "Hat";
+        return $"{source}  ·  {message}  —  {operatorAction}";
+    }
+
+    public static string AlarmBannerDetails(string raisedAt, bool isUnacknowledged, int otherAlarmCount)
+    {
+        string acknowledgement = isUnacknowledged ? "ONAYSIZ" : "onaylandı";
+        string others = otherAlarmCount > 0 ? $"  ·  +{otherAlarmCount} alarm" : string.Empty;
+        return $"{raisedAt}  ·  {acknowledgement}{others}";
+    }
 
     public static string MachineMenu(string machineCode, MachineState state) =>
         $"{machineCode} ({DescribeMachineState(state)})";

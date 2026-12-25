@@ -80,6 +80,7 @@ public sealed class HmiSnapshotTests
             DefinitionId: 1,
             Code: "IMM01.CushionLow",
             TagId: 2,
+            MachineId: 1,
             AlarmPriority.High,
             state,
             At(0),
