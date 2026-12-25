@@ -1,10 +1,12 @@
 using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Common;
+using InjectionHmi.Core.Downtime;
 using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
+using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.Infrastructure.Alarms;
 using InjectionHmi.Infrastructure.Configuration;
 using InjectionHmi.Infrastructure.Kpi;
@@ -47,11 +49,13 @@ public static class DependencyInjection
         services.AddSingleton<ITagValueWriter, TagValueWriter>();
         services.AddSingleton<IProductionRecorder, ProductionRecorder>();
         services.AddSingleton<IAlarmEventStore, AlarmEventStore>();
+        services.AddSingleton<IDowntimeService, DowntimeService>();
 
         // Okuma tarafı: veritabanı düzenli okunur, ekranlar anlık görüntüyü kullanır.
         services.AddSingleton<IHmiStateStore, HmiStateStore>();
         services.AddSingleton<ITagHistoryReader, TagHistoryReader>();
         services.AddSingleton<IShiftKpiReader, ShiftKpiReader>();
+        services.AddSingleton<IProductionStatusReader, ProductionStatusReader>();
         services.AddSingleton<IHmiSynchronizer, DatabaseSynchronizer>();
         services.AddSingleton<IDatabaseStartupCheck, DatabaseStartupCheck>();
 

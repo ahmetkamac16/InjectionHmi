@@ -1,8 +1,10 @@
 using InjectionHmi.Core.Alarms;
+using InjectionHmi.Core.Downtime;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Tags;
+using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.Infrastructure.Persistence.Converters;
 using InjectionHmi.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +34,14 @@ public sealed class HmiDbContext(DbContextOptions<HmiDbContext> options) : DbCon
     public DbSet<ProductionCycle> ProductionCycles => Set<ProductionCycle>();
 
     public DbSet<Shift> Shifts => Set<Shift>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+
+    public DbSet<DowntimeReason> DowntimeReasons => Set<DowntimeReason>();
+
+    public DbSet<DowntimeEvent> DowntimeEvents => Set<DowntimeEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

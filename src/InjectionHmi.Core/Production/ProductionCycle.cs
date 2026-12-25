@@ -22,6 +22,9 @@ public sealed class ProductionCycle
 
     public ScrapReason ScrapReason { get; private set; }
 
+    /// <summary>Çevrimin üretildiği iş emri; aktif iş emri yokken üretilen çevrimlerde null.</summary>
+    public int? WorkOrderId { get; private set; }
+
     public static ProductionCycle CreateGood(int machineId, DateTime cycleEndUtc, double cycleTimeSeconds)
     {
         Validate(machineId, cycleTimeSeconds);
@@ -57,6 +60,18 @@ public sealed class ProductionCycle
             IsScrap = true,
             ScrapReason = scrapReason,
         };
+    }
+
+    public void AssignToWorkOrder(int workOrderId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(workOrderId);
+
+        if (WorkOrderId is not null)
+        {
+            throw new InvalidOperationException("The cycle is already assigned to a work order.");
+        }
+
+        WorkOrderId = workOrderId;
     }
 
     private static void Validate(int machineId, double cycleTimeSeconds)

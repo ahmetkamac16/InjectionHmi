@@ -1,5 +1,7 @@
 using InjectionHmi.Core.Alarms;
+using InjectionHmi.Core.Downtime;
 using InjectionHmi.Core.Machines;
+using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Tags;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace InjectionHmi.Infrastructure.Persistence.Seed;
 
 /// <summary>
-/// Sentetik ana veri: Hat 1'deki makineler, tag'ler, alarm tanımları ve vardiyalar.
+/// Sentetik ana veri: Hat 1'deki makineler, tag'ler, alarm tanımları, vardiyalar, ürünler
+/// ve duruş sebepleri.
 /// Gerçek bir fabrikaya ait değildir. Kayıtlar önce domain factory'leriyle oluşturulur;
 /// böylece domain kurallarına uymayan bir tanım (örn. operatör aksiyonu boş alarm)
 /// migration oluşturulurken hata verir.
@@ -104,6 +107,57 @@ internal static class MasterData
         modelBuilder.Entity<Tag>().HasData(CreateTags());
         modelBuilder.Entity<AlarmDefinition>().HasData(CreateAlarmDefinitions());
         modelBuilder.Entity<Shift>().HasData(CreateShifts());
+        modelBuilder.Entity<Product>().HasData(CreateProducts());
+        modelBuilder.Entity<DowntimeReason>().HasData(CreateDowntimeReasons());
+    }
+
+    // Kurgu ürünler; hepsi tek gözlü kalıpla makinelerin ideal çevrim süresinde basılır.
+    private static object[] CreateProducts()
+    {
+        Product[] products =
+        [
+            Product.Create("P-1001", "Kapak", "PP", IdealCycleTimeSeconds, cavityCount: 1),
+            Product.Create("P-1002", "Bağlantı parçası", "ABS", IdealCycleTimeSeconds, cavityCount: 1),
+            Product.Create("P-1003", "Muhafaza", "PC", IdealCycleTimeSeconds, cavityCount: 1),
+        ];
+
+        return products
+            .Select((product, index) => (object)new
+            {
+                Id = index + 1,
+                product.Code,
+                product.Name,
+                product.Material,
+                product.IdealCycleTimeSeconds,
+                product.CavityCount,
+            })
+            .ToArray();
+    }
+
+    // Duruş sebepleri. Planlı olanlar OEE'de planlı süreden düşülür.
+    private static object[] CreateDowntimeReasons()
+    {
+        DowntimeReason[] reasons =
+        [
+            DowntimeReason.Create("Break", "Mola", DowntimeCategory.Planned),
+            DowntimeReason.Create("PlannedMaintenance", "Planlı bakım", DowntimeCategory.Planned),
+            DowntimeReason.Create("MoldChange", "Kalıp değişimi", DowntimeCategory.Planned),
+            DowntimeReason.Create("MachineBreakdown", "Makine arızası", DowntimeCategory.Unplanned),
+            DowntimeReason.Create("MoldBreakdown", "Kalıp arızası", DowntimeCategory.Unplanned),
+            DowntimeReason.Create("MaterialShortage", "Malzeme bekleme", DowntimeCategory.Unplanned),
+            DowntimeReason.Create("QualityHold", "Kalite onayı bekleme", DowntimeCategory.Unplanned),
+            DowntimeReason.Create("NoOperator", "Operatör yok", DowntimeCategory.Unplanned),
+        ];
+
+        return reasons
+            .Select((reason, index) => (object)new
+            {
+                Id = index + 1,
+                reason.Code,
+                reason.Name,
+                reason.Category,
+            })
+            .ToArray();
     }
 
     // Üç vardiya düzeni (tesis yerel saati).

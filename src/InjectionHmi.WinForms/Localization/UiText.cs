@@ -89,6 +89,16 @@ internal static class UiText
 
     public const string PreviousShiftButton = "◀ Önceki vardiya";
 
+    public const string WorkOrderLoading = "İş emri yükleniyor…";
+
+    public const string NoActiveWorkOrder = "Aktif iş emri yok";
+
+    public const string RecentDowntimesTitle = "Son duruşlar";
+
+    public const string NoDowntimes = "Kayıtlı duruş yok";
+
+    public const string NoDowntimeReason = "Sebep girilmedi";
+
     public static string DescribeConnection(ConnectionStatus status) => status switch
     {
         ConnectionStatus.Connected => "Veritabanı: bağlı",
@@ -168,6 +178,34 @@ internal static class UiText
 
     public static string ShiftGoodAndScrap(string goodParts, string scrapParts) =>
         $"Vardiya: iyi {goodParts}  ·  hurda {scrapParts}";
+
+    public static string WorkOrderTitle(string orderNumber) => $"İş emri · {orderNumber}";
+
+    public static string DescribeProduct(string productCode, string productName, string material) =>
+        $"{productCode} {productName} ({material})";
+
+    public static string WorkOrderQuantities(string good, string planned, string scrap, string remaining) =>
+        $"İyi {good} / {planned}  ·  Hurda {scrap}  ·  Kalan {remaining}";
+
+    public static string EstimatedFinish(string localTime) => $"Tahmini bitiş: {localTime}";
+
+    public static string NextWorkOrder(string orderNumber, string productName, string plannedQuantity) =>
+        $"Sıradaki: {orderNumber} · {productName} · {plannedQuantity} adet";
+
+    /// <summary>Örn. "13:02–13:15"; duruş sürüyorsa "13:20–…".</summary>
+    public static string TimeRange(string start, string? end) => $"{start}–{end ?? "…"}";
+
+    /// <summary>Örn. "45 dk", "1 sa 05 dk".</summary>
+    public static string DescribeDuration(TimeSpan duration)
+    {
+        int totalMinutes = Math.Max(0, (int)duration.TotalMinutes);
+        return totalMinutes < 60
+            ? $"{totalMinutes} dk"
+            : string.Create(_culture, $"{totalMinutes / 60} sa {totalMinutes % 60:00} dk");
+    }
+
+    public static string DescribeDowntimeReason(string reasonName, bool isPlanned) =>
+        isPlanned ? $"{reasonName} (planlı)" : reasonName;
 
     public static string ShiftProductionCounts(string totalParts, string goodParts, string scrapParts) =>
         $"Toplam {totalParts}  ·  İyi {goodParts}  ·  Hurda {scrapParts}";

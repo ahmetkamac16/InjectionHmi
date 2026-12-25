@@ -67,4 +67,6 @@ internal static class ValueFormatter
     public static string FormatPercent(double ratio) => ratio.ToString("P1", _culture);
 
     public static string FormatLocalTime(DateTime utc) => utc.ToLocalTime().ToString("HH:mm:ss", _culture);
+
+    public static string FormatShortLocalTime(DateTime utc) => utc.ToLocalTime().ToString("HH:mm", _culture);
 }
