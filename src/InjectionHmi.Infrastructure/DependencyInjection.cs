@@ -1,10 +1,12 @@
 using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Common;
 using InjectionHmi.Core.Production;
+using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
 using InjectionHmi.Infrastructure.Persistence;
 using InjectionHmi.Infrastructure.Persistence.Writers;
+using InjectionHmi.Infrastructure.Simulation;
 using InjectionHmi.Infrastructure.Synchronization;
 using InjectionHmi.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +46,12 @@ public static class DependencyInjection
         services.AddSingleton<IHmiStateStore, HmiStateStore>();
         services.AddSingleton<IHmiSynchronizer, DatabaseSynchronizer>();
         services.AddSingleton<IDatabaseStartupCheck, DatabaseStartupCheck>();
+
+        // Simülasyon: sentetik proses verisi üretir ve yazma tarafını kullanır.
+        services.AddSingleton(SimulationOptions.FromConfiguration(configuration));
+        services.AddSingleton<ProcessSimulator>();
+        services.AddSingleton<IProcessSimulator>(provider => provider.GetRequiredService<ProcessSimulator>());
+        services.AddSingleton<ISimulationControl>(provider => provider.GetRequiredService<ProcessSimulator>());
 
         return services;
     }

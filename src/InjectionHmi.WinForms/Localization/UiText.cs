@@ -1,4 +1,7 @@
+using System.Globalization;
 using InjectionHmi.Core.Common;
+using InjectionHmi.Core.Machines;
+using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 
 namespace InjectionHmi.WinForms.Localization;
@@ -14,6 +17,18 @@ internal static class UiText
 
     public const string NotSynchronizedYet = "Son eşzamanlama: —";
 
+    public const string SimulationMenu = "Simülasyon";
+
+    public const string SimulationSpeedMenu = "Hız";
+
+    public const string DryerFault = "Kurutucu arızası";
+
+    public const string MachineFaultHeader = "Arıza senaryosu";
+
+    public const string MachineStateHeader = "Makine durumu";
+
+    public const string NoMachinesLoaded = "Makineler henüz yüklenmedi";
+
     public static string DescribeConnection(ConnectionStatus status) => status switch
     {
         ConnectionStatus.Connected => "Veritabanı: bağlı",
@@ -26,6 +41,33 @@ internal static class UiText
     public static string TagCount(int count) => $"Tag: {count}";
 
     public static string ActiveAlarmCount(int count) => $"Aktif alarm: {count}";
+
+    public static string TimeScale(double timeScale) =>
+        timeScale.ToString("0.#", CultureInfo.InvariantCulture) + "×";
+
+    public static string DescribeSimulation(bool isEnabled, double timeScale) =>
+        isEnabled ? $"Simülasyon: açık ({TimeScale(timeScale)})" : "Simülasyon: kapalı";
+
+    public static string DescribeFault(MachineFault fault) => fault switch
+    {
+        MachineFault.None => "Arıza yok",
+        MachineFault.CheckValveWear => "Çek valf aşınması",
+        MachineFault.MoldTemperatureControllerFailure => "Kalıp sıcaklık ünitesi (TCU) arızası",
+        MachineFault.CoolingFailure => "Soğutma arızası",
+        _ => fault.ToString(),
+    };
+
+    public static string DescribeMachineState(MachineState state) => state switch
+    {
+        MachineState.Running => "Çalışıyor",
+        MachineState.Idle => "Boşta",
+        MachineState.Setup => "Ayar",
+        MachineState.Fault => "Arıza",
+        _ => "Bilinmiyor",
+    };
+
+    public static string MachineMenu(string machineCode, MachineState state) =>
+        $"{machineCode} ({DescribeMachineState(state)})";
 
     public static string DescribeStartupError(Error error)
     {
