@@ -118,7 +118,9 @@ InjectionHmi.slnx
 │  ├─ InjectionHmi.WinForms/        MainForm, ekranlar, özel kontroller, Theme, Presenter'lar
 │  └─ InjectionHmi.SimServer/       (bonus) OPC UA simülasyon sunucusu
 ├─ docs/
-└─ tests/  InjectionHmi.Core.Tests
+└─ tests/
+   ├─ InjectionHmi.Core.Tests            Domain testleri (veritabanı yok)
+   └─ InjectionHmi.Infrastructure.Tests  Veritabanı entegrasyon testleri (LocalDB)
 ```
 
 - Paket sürümleri **yalnızca** `Directory.Packages.props` içinde tanımlanır; `.csproj` dosyalarındaki `PackageReference` öğelerinde `Version` yazılmaz.
@@ -132,6 +134,8 @@ InjectionHmi.slnx
 - `WinForms`, `DbContext`'i doğrudan kullanmaz; Core'daki arayüzler üzerinden çalışır.
 - `WinForms` projesinin `Infrastructure`'a referansı **yalnızca** `Program.cs`'teki DI kaydı içindir (`services.AddInfrastructure(...)`).
 - Form ve UserControl'ler yalnızca gösterir ve olay iletir; mantık Presenter'larda ve Core servislerinde durur (MVP).
+- Ekranlar veritabanını doğrudan okumaz; `IHmiStateStore` üzerinden yayınlanan `HmiSnapshot`'ı gösterir.
+  `SnapshotChanged` olayı arka plan thread'inden gelir, kontroller `BeginInvoke` ile UI thread'inde güncellenir.
 
 ---
 
@@ -211,6 +215,11 @@ dotnet ef database update -p src/InjectionHmi.Infrastructure -s src/InjectionHmi
 # Uygulamayı çalıştırma
 dotnet run --project src/InjectionHmi.WinForms
 ```
+
+`InjectionHmi.Infrastructure.Tests`, LocalDB üzerinde ayrı bir `InjectionHmi_Test` veritabanı kullanır;
+her test çalıştırmasında bu veritabanı silinip yeniden oluşturulur. Uygulamanın `InjectionHmi`
+veritabanına dokunmaz. Testler başka bir sunucuda çalışacaksa `INJECTIONHMI_TEST_CONNECTION`
+ortam değişkeni tanımlanır.
 
 `dotnet ef database update` veri kaybına yol açabilecek bir migration içeriyorsa önce kullanıcıya sor.
 

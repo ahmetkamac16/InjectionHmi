@@ -14,5 +14,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/InjectionHmi.Core.Tests/InjectionHmi.Core.Tests.csproj" />
+    <Project Path="tests/InjectionHmi.Infrastructure.Tests/InjectionHmi.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

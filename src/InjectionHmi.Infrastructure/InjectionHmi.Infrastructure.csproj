@@ -7,4 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="..\InjectionHmi.Core\InjectionHmi.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Entegrasyon testleri internal sınıflara erişebilsin -->
+    <InternalsVisibleTo Include="InjectionHmi.Infrastructure.Tests" />
+  </ItemGroup>
 </Project>
