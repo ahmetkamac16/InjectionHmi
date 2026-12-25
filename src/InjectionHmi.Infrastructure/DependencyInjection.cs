@@ -5,6 +5,7 @@ using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
 using InjectionHmi.Infrastructure.Persistence;
+using InjectionHmi.Infrastructure.Persistence.Readers;
 using InjectionHmi.Infrastructure.Persistence.Writers;
 using InjectionHmi.Infrastructure.Simulation;
 using InjectionHmi.Infrastructure.Synchronization;
@@ -44,6 +45,7 @@ public static class DependencyInjection
 
         // Okuma tarafı: veritabanı düzenli okunur, ekranlar anlık görüntüyü kullanır.
         services.AddSingleton<IHmiStateStore, HmiStateStore>();
+        services.AddSingleton<ITagHistoryReader, TagHistoryReader>();
         services.AddSingleton<IHmiSynchronizer, DatabaseSynchronizer>();
         services.AddSingleton<IDatabaseStartupCheck, DatabaseStartupCheck>();
 

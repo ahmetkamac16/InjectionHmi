@@ -1,0 +1,112 @@
+using InjectionHmi.WinForms.Localization;
+using InjectionHmi.WinForms.Screens;
+using InjectionHmi.WinForms.Theme;
+
+namespace InjectionHmi.WinForms.Navigation;
+
+/// <summary>
+/// Ekranın üstündeki gezinme çubuğu: solda bulunulan yer (Hat 1 › IMM01),
+/// sağda her ekrandan erişilebilen alarm özeti düğmesi.
+/// </summary>
+internal sealed class NavigationBar : Panel
+{
+    private const int BarHeight = 36;
+    private const int BarPadding = 6;
+    private const int AlarmButtonWidth = 180;
+
+    private readonly FlowLayoutPanel _breadcrumb = new();
+    private readonly Button _alarmSummaryButton = new();
+
+    public NavigationBar()
+    {
+        Height = BarHeight;
+        BackColor = HmiTheme.Background;
+        Padding = new Padding(BarPadding, BarPadding / 2, BarPadding, BarPadding / 2);
+
+        _breadcrumb.Dock = DockStyle.Fill;
+        _breadcrumb.WrapContents = false;
+        _breadcrumb.BackColor = HmiTheme.Background;
+
+        _alarmSummaryButton.Dock = DockStyle.Right;
+        _alarmSummaryButton.Width = AlarmButtonWidth;
+        _alarmSummaryButton.Click += (_, _) => AlarmSummaryRequested?.Invoke(this, EventArgs.Empty);
+
+        // Dock sırası: Fill olan yol çubuğu önce eklenir ki düğme sağda yerini alsın.
+        Controls.Add(_breadcrumb);
+        Controls.Add(_alarmSummaryButton);
+    }
+
+    public event EventHandler? OverviewRequested;
+
+    public event EventHandler? AlarmSummaryRequested;
+
+    public void ShowLocation(ScreenKind screen, string? machineCode)
+    {
+        _breadcrumb.SuspendLayout();
+
+        foreach (Control oldControl in _breadcrumb.Controls.Cast<Control>().ToArray())
+        {
+            _breadcrumb.Controls.Remove(oldControl);
+            oldControl.Dispose();
+        }
+
+        bool isOverview = screen == ScreenKind.Overview;
+        _breadcrumb.Controls.Add(CreateSegment(UiText.OverviewBreadcrumb, isCurrent: isOverview, onClick: isOverview ? null : new Action(RequestOverview)));
+
+        if (screen == ScreenKind.MachineDetail && machineCode is not null)
+        {
+            _breadcrumb.Controls.Add(CreateSeparator());
+            _breadcrumb.Controls.Add(CreateSegment(machineCode, isCurrent: true, onClick: null));
+        }
+        else if (screen == ScreenKind.AlarmSummary)
+        {
+            _breadcrumb.Controls.Add(CreateSeparator());
+            _breadcrumb.Controls.Add(CreateSegment(UiText.AlarmSummaryTitle, isCurrent: true, onClick: null));
+        }
+
+        _breadcrumb.ResumeLayout();
+        _alarmSummaryButton.Enabled = screen != ScreenKind.AlarmSummary;
+    }
+
+    public void ShowActiveAlarmCount(int activeAlarmCount) =>
+        _alarmSummaryButton.Text = UiText.AlarmSummaryButton(activeAlarmCount);
+
+    private void RequestOverview() => OverviewRequested?.Invoke(this, EventArgs.Empty);
+
+    private static Control CreateSegment(string text, bool isCurrent, Action? onClick)
+    {
+        if (onClick is null)
+        {
+            return new Label
+            {
+                Text = text,
+                AutoSize = true,
+                Font = isCurrent ? HmiTheme.CaptionBoldFont : HmiTheme.CaptionFont,
+                ForeColor = HmiTheme.TextPrimary,
+                Padding = new Padding(0, BarPadding, 0, 0),
+            };
+        }
+
+        var link = new LinkLabel
+        {
+            Text = text,
+            AutoSize = true,
+            Font = HmiTheme.CaptionFont,
+            LinkColor = HmiTheme.TextPrimary,
+            ActiveLinkColor = HmiTheme.TextPrimary,
+            Padding = new Padding(0, BarPadding, 0, 0),
+        };
+        link.LinkClicked += (_, _) => onClick();
+        return link;
+    }
+
+    private static Label CreateSeparator() =>
+        new()
+        {
+            Text = UiText.BreadcrumbSeparator,
+            AutoSize = true,
+            Font = HmiTheme.CaptionFont,
+            ForeColor = HmiTheme.TextSecondary,
+            Padding = new Padding(0, BarPadding, 0, 0),
+        };
+}

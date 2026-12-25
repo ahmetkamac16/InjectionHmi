@@ -1,4 +1,5 @@
 using System.Globalization;
+using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Common;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Simulation;
@@ -41,6 +42,36 @@ internal static class UiText
 
     public const string LinePanelTitle = "Hat 1 · Ortak ekipman";
 
+    public const string OverviewBreadcrumb = "Hat 1 · Genel bakış";
+
+    public const string BreadcrumbSeparator = "›";
+
+    public const string AlarmSummaryTitle = "Alarm özeti";
+
+    public const string MachineAlarmsTitle = "Makine alarmları";
+
+    public const string LineSource = "Hat";
+
+    public const string AcknowledgeSelected = "Seçili alarmları onayla";
+
+    public const string AcknowledgeAll = "Tüm alarmları onayla";
+
+    public const string AcknowledgeFailed = "Onay kaydedilemedi; bağlantıyı kontrol edip tekrar deneyin.";
+
+    public const string AlarmColumnPriority = "Öncelik";
+
+    public const string AlarmColumnTime = "Zaman";
+
+    public const string AlarmColumnSource = "Kaynak";
+
+    public const string AlarmColumnMessage = "Alarm";
+
+    public const string AlarmColumnValue = "Değer";
+
+    public const string AlarmColumnState = "Durum";
+
+    public const string AlarmColumnOperatorAction = "Operatör aksiyonu";
+
     public static string DescribeConnection(ConnectionStatus status) => status switch
     {
         ConnectionStatus.Connected => "Veritabanı: bağlı",
@@ -76,6 +107,29 @@ internal static class UiText
         MachineState.Setup => "Ayar",
         MachineState.Fault => "Arıza",
         _ => "Bilinmiyor",
+    };
+
+    public static string AlarmSummaryButton(int activeAlarmCount) =>
+        activeAlarmCount > 0 ? $"Alarm özeti ({activeAlarmCount} aktif)" : "Alarm özeti";
+
+    public static string AcknowledgedAlarmCount(int count) => $"{count} alarm onaylandı.";
+
+    public static string MachineDetailHeader(string machineCode, string machineName, MachineState state) =>
+        $"{machineCode}  ·  {machineName}  ·  {DescribeMachineState(state)}";
+
+    public static string DescribePriority(AlarmPriority priority) => priority switch
+    {
+        AlarmPriority.High => "1 · Yüksek",
+        AlarmPriority.Medium => "2 · Orta",
+        _ => "3 · Düşük",
+    };
+
+    public static string DescribeAlarmState(AlarmState state) => state switch
+    {
+        AlarmState.ActiveUnacknowledged => "Aktif · onaysız",
+        AlarmState.ActiveAcknowledged => "Aktif · onaylı",
+        AlarmState.ClearedUnacknowledged => "Geçti · onaysız",
+        _ => "Kapandı",
     };
 
     public static string MachineStateLabel(MachineState state) => $"Durum: {DescribeMachineState(state)}";

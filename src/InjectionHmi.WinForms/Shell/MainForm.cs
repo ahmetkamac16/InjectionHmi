@@ -2,26 +2,28 @@ using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.WinForms.Controls;
 using InjectionHmi.WinForms.Localization;
+using InjectionHmi.WinForms.Navigation;
+using InjectionHmi.WinForms.Screens;
 using InjectionHmi.WinForms.Theme;
 
 namespace InjectionHmi.WinForms.Shell;
 
 /// <summary>
-/// Uygulamanın ana penceresi (shell): üstte alarm bandı, ortada makine kutuları ve hat paneli,
-/// altta durum çubuğu. Ekran hiyerarşisi ve gezinme bir sonraki adımda eklenecek.
+/// Uygulamanın ana penceresi (shell): menü, alarm bandı, gezinme çubuğu, ekran alanı ve durum çubuğu.
+/// Ekranlar arasındaki gezinmeyi yönetir ve her yeni anlık görüntüyü yalnızca görünen ekrana iletir.
 /// </summary>
 internal partial class MainForm : Form
 {
-    private const int ContentPadding = 12;
-    private const int TileMargin = 8;
-
     private readonly IHmiStateStore _stateStore;
     private readonly ISimulationControl _simulationControl;
+    private readonly OverviewScreen _overviewScreen;
+    private readonly MachineDetailScreen _machineDetailScreen;
+    private readonly AlarmSummaryScreen _alarmSummaryScreen;
+
     private readonly MenuStrip _menuStrip = new();
-    private readonly AlarmBanner _alarmBanner = new() { Dock = DockStyle.Top };
-    private readonly FlowLayoutPanel _overviewPanel = new();
-    private readonly LinePanel _linePanel = new();
-    private readonly Dictionary<int, MachineTile> _machineTiles = [];
+    private readonly AlarmBanner _alarmBanner = new() { Dock = DockStyle.Top, Cursor = Cursors.Hand };
+    private readonly NavigationBar _navigationBar = new() { Dock = DockStyle.Top };
+    private readonly Panel _screenHost = new() { Dock = DockStyle.Fill };
     private readonly StatusStrip _statusStrip = new();
     private readonly ToolStripStatusLabel _connectionLabel = new();
     private readonly ToolStripStatusLabel _lastSynchronizedLabel = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
@@ -29,46 +31,87 @@ internal partial class MainForm : Form
     private readonly ToolStripStatusLabel _tagCountLabel = new();
     private readonly ToolStripStatusLabel _alarmCountLabel = new();
 
-    public MainForm(IHmiStateStore stateStore, ISimulationControl simulationControl)
+    private ScreenKind _currentScreen = ScreenKind.Overview;
+
+    public MainForm(
+        IHmiStateStore stateStore,
+        ISimulationControl simulationControl,
+        OverviewScreen overviewScreen,
+        MachineDetailScreen machineDetailScreen,
+        AlarmSummaryScreen alarmSummaryScreen)
     {
         ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(simulationControl);
+        ArgumentNullException.ThrowIfNull(overviewScreen);
+        ArgumentNullException.ThrowIfNull(machineDetailScreen);
+        ArgumentNullException.ThrowIfNull(alarmSummaryScreen);
+
         _stateStore = stateStore;
         _simulationControl = simulationControl;
+        _overviewScreen = overviewScreen;
+        _machineDetailScreen = machineDetailScreen;
+        _alarmSummaryScreen = alarmSummaryScreen;
 
         InitializeComponent();
         Text = UiText.MainWindowTitle;
         BackColor = HmiTheme.Background;
 
-        // Dock sırası: önce eklenen en içte yerleşir. İçerik → alarm bandı → menü sırasıyla
-        // eklenince menü en üstte, alarm bandı onun altında, içerik kalan alanda olur.
-        CreateOverview();
+        // Dock sırası: önce eklenen en içte yerleşir. Ekran alanı → gezinme → alarm bandı → menü
+        // sırasıyla eklenince yukarıdan aşağı menü, alarm bandı, gezinme ve ekran alanı olur.
+        _screenHost.BackColor = HmiTheme.Background;
+        Controls.Add(_screenHost);
+        Controls.Add(_navigationBar);
         Controls.Add(_alarmBanner);
         CreateMenu();
         CreateStatusBar();
 
-        ShowSnapshot(_stateStore.Current);
+        _overviewScreen.MachineSelected += (_, machineId) => ShowMachineDetail(machineId);
+        _navigationBar.OverviewRequested += (_, _) => ShowScreen(ScreenKind.Overview);
+        _navigationBar.AlarmSummaryRequested += (_, _) => ShowScreen(ScreenKind.AlarmSummary);
+        _alarmBanner.Click += (_, _) => ShowScreen(ScreenKind.AlarmSummary);
+
+        ShowScreen(ScreenKind.Overview);
         _stateStore.SnapshotChanged += OnSnapshotChanged;
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         _stateStore.SnapshotChanged -= OnSnapshotChanged;
+        _machineDetailScreen.StopRefreshing();
         base.OnFormClosed(e);
     }
 
-    private void CreateOverview()
+    private void ShowMachineDetail(int machineId)
     {
-        _overviewPanel.Dock = DockStyle.Fill;
-        _overviewPanel.AutoScroll = true;
-        _overviewPanel.Padding = new Padding(ContentPadding);
-        _overviewPanel.BackColor = HmiTheme.Background;
-
-        _linePanel.Margin = new Padding(TileMargin);
-        _overviewPanel.Controls.Add(_linePanel);
-
-        Controls.Add(_overviewPanel);
+        _machineDetailScreen.ShowMachine(machineId);
+        ShowScreen(ScreenKind.MachineDetail);
     }
+
+    private void ShowScreen(ScreenKind screen)
+    {
+        if (screen != ScreenKind.MachineDetail)
+        {
+            _machineDetailScreen.StopRefreshing();
+        }
+
+        _currentScreen = screen;
+        IHmiScreen target = GetScreen(screen);
+
+        _screenHost.SuspendLayout();
+        _screenHost.Controls.Clear();
+        target.View.Dock = DockStyle.Fill;
+        _screenHost.Controls.Add(target.View);
+        _screenHost.ResumeLayout();
+
+        ShowSnapshot(_stateStore.Current);
+    }
+
+    private IHmiScreen GetScreen(ScreenKind screen) => screen switch
+    {
+        ScreenKind.MachineDetail => _machineDetailScreen,
+        ScreenKind.AlarmSummary => _alarmSummaryScreen,
+        _ => _overviewScreen,
+    };
 
     private void CreateMenu()
     {
@@ -113,48 +156,20 @@ internal partial class MainForm : Form
 
     private void ShowSnapshot(HmiSnapshot snapshot)
     {
+        // Detayı açık olan makine silindiyse genel bakışa dönülür.
+        if (_currentScreen == ScreenKind.MachineDetail
+            && snapshot.Machines.Count > 0
+            && snapshot.Machines.All(machine => machine.Id != _machineDetailScreen.MachineId))
+        {
+            ShowScreen(ScreenKind.Overview);
+            return;
+        }
+
         _alarmBanner.ShowAlarms(snapshot);
-        ShowMachineTiles(snapshot);
-        _linePanel.ShowLine(snapshot);
+        _navigationBar.ShowLocation(_currentScreen, snapshot.FindMachineCode(_machineDetailScreen.MachineId));
+        _navigationBar.ShowActiveAlarmCount(snapshot.ActiveAlarmCount);
+        GetScreen(_currentScreen).ShowSnapshot(snapshot);
         ShowStatusBar(snapshot);
-    }
-
-    private void ShowMachineTiles(HmiSnapshot snapshot)
-    {
-        _overviewPanel.SuspendLayout();
-
-        foreach (MachineSnapshot machine in snapshot.Machines)
-        {
-            if (!_machineTiles.TryGetValue(machine.Id, out MachineTile? tile))
-            {
-                tile = new MachineTile { Margin = new Padding(TileMargin) };
-                _machineTiles.Add(machine.Id, tile);
-
-                // Makine kutuları hat panelinden önce gelsin.
-                _overviewPanel.Controls.Add(tile);
-                _overviewPanel.Controls.SetChildIndex(tile, _machineTiles.Count - 1);
-            }
-
-            tile.ShowMachine(machine, snapshot);
-        }
-
-        RemoveTilesOfDeletedMachines(snapshot);
-        _overviewPanel.ResumeLayout();
-    }
-
-    private void RemoveTilesOfDeletedMachines(HmiSnapshot snapshot)
-    {
-        int[] deletedMachineIds = _machineTiles.Keys
-            .Where(machineId => snapshot.Machines.All(machine => machine.Id != machineId))
-            .ToArray();
-
-        foreach (int machineId in deletedMachineIds)
-        {
-            MachineTile tile = _machineTiles[machineId];
-            _machineTiles.Remove(machineId);
-            _overviewPanel.Controls.Remove(tile);
-            tile.Dispose();
-        }
     }
 
     private void ShowStatusBar(HmiSnapshot snapshot)

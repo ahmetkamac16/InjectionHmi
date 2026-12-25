@@ -5,9 +5,16 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <!--
+      NU1701: ScottPlot.WinForms → SkiaSharp.Views.WindowsForms, isteğe bağlı OpenGL kontrolü için
+      yalnızca .NET Framework sürümü olan OpenTK paketlerini getiriyor. Kullandığımız FormsPlot
+      bu kontrolü kullanmıyor. Uyarı yalnızca bu projede bastırılır; diğer projelerde hata olarak kalır.
+    -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="ScottPlot.WinForms" />
     <!-- Yalnızca dotnet ef komutları için; uygulamaya dahil edilmez -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>

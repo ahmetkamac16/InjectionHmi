@@ -3,6 +3,8 @@ using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Infrastructure;
 using InjectionHmi.WinForms.Hosting;
 using InjectionHmi.WinForms.Localization;
+using InjectionHmi.WinForms.Presenters;
+using InjectionHmi.WinForms.Screens;
 using InjectionHmi.WinForms.Shell;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -46,6 +48,15 @@ internal static class Program
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddHostedService<SynchronizationHostedService>();
         builder.Services.AddHostedService<SimulationHostedService>();
+        builder.Services.AddSingleton(new OperatorSession(
+            builder.Configuration["Operator:Name"] ?? OperatorSession.DefaultOperatorName));
+
+        // Ekranlar ve presenter'lar
+        builder.Services.AddSingleton<AlarmAcknowledgementPresenter>();
+        builder.Services.AddSingleton<MachineDetailPresenter>();
+        builder.Services.AddSingleton<OverviewScreen>();
+        builder.Services.AddSingleton<MachineDetailScreen>();
+        builder.Services.AddSingleton<AlarmSummaryScreen>();
         builder.Services.AddSingleton<MainForm>();
 
         return builder.Build();
