@@ -1,5 +1,11 @@
+using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Common;
+using InjectionHmi.Core.Production;
+using InjectionHmi.Core.Synchronization;
+using InjectionHmi.Core.Tags;
 using InjectionHmi.Infrastructure.Persistence;
+using InjectionHmi.Infrastructure.Persistence.Writers;
+using InjectionHmi.Infrastructure.Synchronization;
 using InjectionHmi.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -27,6 +33,17 @@ public static class DependencyInjection
         services.AddDbContextFactory<HmiDbContext>(options => options.UseSqlServer(connectionString));
 
         services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton(SynchronizationOptions.FromConfiguration(configuration));
+
+        // Yazma tarafı: değerler oluştukları anda veritabanına yazılır.
+        services.AddSingleton<ITagValueWriter, TagValueWriter>();
+        services.AddSingleton<IProductionRecorder, ProductionRecorder>();
+        services.AddSingleton<IAlarmEventStore, AlarmEventStore>();
+
+        // Okuma tarafı: veritabanı düzenli okunur, ekranlar anlık görüntüyü kullanır.
+        services.AddSingleton<IHmiStateStore, HmiStateStore>();
+        services.AddSingleton<IHmiSynchronizer, DatabaseSynchronizer>();
+        services.AddSingleton<IDatabaseStartupCheck, DatabaseStartupCheck>();
 
         return services;
     }

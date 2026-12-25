@@ -11,4 +11,8 @@ public static class AlarmErrors
     public static readonly Error AlreadyCleared = new(
         "Alarm.AlreadyCleared",
         "The alarm has already been cleared.");
+
+    public static readonly Error NotFound = new(
+        "Alarm.NotFound",
+        "The alarm event does not exist.");
 }
