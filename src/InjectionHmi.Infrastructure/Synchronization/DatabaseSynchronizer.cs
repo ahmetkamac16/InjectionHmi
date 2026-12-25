@@ -158,9 +158,17 @@ internal sealed class DatabaseSynchronizer(
             .Select(tag => SnapshotMapper.ToSnapshot(tag, _currentValues.GetValueOrDefault(tag.Id)))
             .ToArray();
 
+        // Alarmın hangi makineye ait olduğu, bağlı olduğu tag'den bulunur.
+        Dictionary<int, int?> machineIdByTagId = _tags.ToDictionary(tag => tag.Id, tag => tag.MachineId);
+
         AlarmSnapshot[] alarms = _listedAlarmEvents
             .Where(alarm => _alarmDefinitions.ContainsKey(alarm.AlarmDefinitionId))
-            .Select(alarm => SnapshotMapper.ToSnapshot(alarm, _alarmDefinitions[alarm.AlarmDefinitionId]))
+            .Select(alarm =>
+            {
+                AlarmDefinition definition = _alarmDefinitions[alarm.AlarmDefinitionId];
+                int? machineId = machineIdByTagId.GetValueOrDefault(definition.TagId);
+                return SnapshotMapper.ToSnapshot(alarm, definition, machineId);
+            })
             .ToArray();
 
         return new HmiSnapshot(ConnectionStatus.Connected, clock.UtcNow, machines, tags, alarms);

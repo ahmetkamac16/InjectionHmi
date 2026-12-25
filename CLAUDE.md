@@ -199,7 +199,11 @@ Bu depo herkese açıktır. Depoya giren her şey herkes tarafından görülebil
 - Ekran hiyerarşisi: Hat genel bakış → Makine detayı → Tanı/trend; her ekrandan alarm özetine erişim.
 - Alarm disiplini: her alarmın koşulu, önceliği ve operatör aksiyonu tanımlıdır; gecikme ve histerezis ile tekrarlayan alarmlar engellenir.
 - Kalitesi `Bad` / `Uncertain` olan değerler soluk ve `?` işaretiyle gösterilir.
-- Renk paleti ve yazı tipleri yalnızca `Theme` sınıfından alınır; formlarda sabit renk kodu yazılmaz.
+- Renk paleti ve yazı tipleri yalnızca `HmiTheme` sınıfından alınır; formlarda ve kontrollerde sabit renk kodu yazılmaz.
+- Sayılar `ValueFormatter` ile Türkçe biçimde gösterilir (ondalık ayırıcı virgül).
+- Sınır dışı ama alarm olmayan değerler `HmiTheme.Abnormal` (mor) ile; alarmlar öncelik rengi **ve** şekliyle
+  (Yüksek: kare "1", Orta: üçgen "2", Düşük: ters üçgen "3") gösterilir.
+- Kontrol tag adlarını `LineTagNames` sabitlerinden alır; tag adı metin olarak yazılmaz.
 
 ---
 
