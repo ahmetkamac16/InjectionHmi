@@ -1,4 +1,4 @@
-using System.Globalization;
+using InjectionHmi.Infrastructure.Configuration;
 using Microsoft.Extensions.Configuration;
 
 namespace InjectionHmi.Infrastructure.Synchronization;
@@ -26,27 +26,14 @@ internal sealed record SynchronizationOptions
 
         return new SynchronizationOptions
         {
-            PollInterval = ReadMilliseconds(section, "PollIntervalMilliseconds", DefaultPollIntervalMilliseconds),
-            RetryInterval = ReadMilliseconds(section, "RetryIntervalMilliseconds", DefaultRetryIntervalMilliseconds),
+            PollInterval = ConfigurationReader.ReadPositiveMilliseconds(
+                section,
+                "PollIntervalMilliseconds",
+                DefaultPollIntervalMilliseconds),
+            RetryInterval = ConfigurationReader.ReadPositiveMilliseconds(
+                section,
+                "RetryIntervalMilliseconds",
+                DefaultRetryIntervalMilliseconds),
         };
-    }
-
-    private static TimeSpan ReadMilliseconds(IConfigurationSection section, string key, int defaultValue)
-    {
-        string? rawValue = section[key];
-
-        if (rawValue is null)
-        {
-            return TimeSpan.FromMilliseconds(defaultValue);
-        }
-
-        if (!int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int milliseconds)
-            || milliseconds <= 0)
-        {
-            throw new InvalidOperationException(
-                $"Configuration value '{SectionName}:{key}' must be a positive integer (milliseconds).");
-        }
-
-        return TimeSpan.FromMilliseconds(milliseconds);
     }
 }

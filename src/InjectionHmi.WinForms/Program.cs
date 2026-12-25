@@ -45,6 +45,7 @@ internal static class Program
 
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddHostedService<SynchronizationHostedService>();
+        builder.Services.AddHostedService<SimulationHostedService>();
         builder.Services.AddSingleton<MainForm>();
 
         return builder.Build();

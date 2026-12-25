@@ -114,7 +114,7 @@ InjectionHmi.slnx
 │  ├─ InjectionHmi.Core/            Domain modelleri, arayüzler (ITagSource, repository'ler),
 │  │                                TagCache, AlarmEngine, KpiService
 │  ├─ InjectionHmi.Infrastructure/  HmiDbContext, EF Core konfigürasyonları, migration'lar,
-│  │                                repository'ler, SimulatedTagSource, değişiklik takibi
+│  │                                yazma servisleri, eşzamanlama (Change Tracking), simülatör
 │  ├─ InjectionHmi.WinForms/        MainForm, ekranlar, özel kontroller, Theme, Presenter'lar
 │  └─ InjectionHmi.SimServer/       (bonus) OPC UA simülasyon sunucusu
 ├─ docs/
@@ -146,6 +146,8 @@ InjectionHmi.slnx
   - **Program → DB:** Simülatörün ürettiği değerler ve operatör işlemleri (alarm onayı vb.) oluştukları anda, transaction içinde yazılır. Saniyeler süren toplu yazma (batching) kullanılmaz.
   - **DB → Program:** Ekranlar değerleri veritabanından okur (500 ms – 1 sn aralıkla tek sorgu). Ekranda gösterilen her değer veritabanındaki değerle aynıdır.
   - **DB'de dışarıdan yapılan değişiklikler** (SSMS'den veri girişi, limit değişikliği): SQL Server **Change Tracking** ile algılanır; yalnızca değişen tablolar yeniden yüklenir.
+- Proses verisini yalnızca simülatör (`Infrastructure/Simulation`) üretir ve yazma servisleri üzerinden yazar.
+  Simülatör `appsettings.json` içindeki `Simulation:Enabled` ile kapatılabilir; o durumda veriler yalnızca veritabanından gelir.
 - Anlık değerler `TagCurrentValues` tablosunda (tag başına tek satır, güncellenir), geçmiş değerler `TagHistory` tablosunda (yalnızca ekleme) tutulur.
 - Her proses değeri **değer + zaman damgası + kalite** (`Value`, `SourceTimestamp`, `Quality`) ile taşınır ve saklanır.
 - Tarih/saat değerleri UTC olarak saklanır, arayüzde yerel saate çevrilir. `DateTime.Now` yerine `IClock` soyutlaması kullanılır.
