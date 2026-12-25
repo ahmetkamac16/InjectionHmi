@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Core hiçbir projeye ve dış kütüphaneye bağımlı değildir. -->
+</Project>

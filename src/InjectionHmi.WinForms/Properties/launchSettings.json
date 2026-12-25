@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "InjectionHmi.WinForms": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
