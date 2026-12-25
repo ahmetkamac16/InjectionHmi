@@ -171,7 +171,10 @@ internal sealed class DatabaseSynchronizer(
             })
             .ToArray();
 
-        return new HmiSnapshot(ConnectionStatus.Connected, clock.UtcNow, machines, tags, alarms);
+        return new HmiSnapshot(ConnectionStatus.Connected, clock.UtcNow, machines, tags, alarms)
+        {
+            AlarmDefinitions = _alarmDefinitions.Values.OrderBy(definition => definition.Id).ToArray(),
+        };
     }
 
     private void PublishDisconnected()

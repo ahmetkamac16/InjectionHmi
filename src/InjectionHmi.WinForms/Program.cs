@@ -48,6 +48,7 @@ internal static class Program
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddHostedService<SynchronizationHostedService>();
         builder.Services.AddHostedService<SimulationHostedService>();
+        builder.Services.AddHostedService<AlarmMonitorHostedService>();
         builder.Services.AddSingleton(new OperatorSession(
             builder.Configuration["Operator:Name"] ?? OperatorSession.DefaultOperatorName));
 

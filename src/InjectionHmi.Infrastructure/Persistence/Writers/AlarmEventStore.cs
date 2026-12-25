@@ -14,6 +14,20 @@ internal sealed class AlarmEventStore(IDbContextFactory<HmiDbContext> contextFac
     {
         await using HmiDbContext context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
+        // Aynı tanım için aktif bir alarm varsa yenisi oluşturulmaz.
+        long? activeAlarmId = await context.AlarmEvents
+            .Where(existing => existing.AlarmDefinitionId == alarmDefinitionId
+                && (existing.State == AlarmState.ActiveUnacknowledged
+                    || existing.State == AlarmState.ActiveAcknowledged))
+            .OrderByDescending(existing => existing.RaisedAt)
+            .Select(existing => (long?)existing.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (activeAlarmId is not null)
+        {
+            return activeAlarmId.Value;
+        }
+
         AlarmEvent alarm = AlarmEvent.Raise(alarmDefinitionId, valueAtRaise, raisedAtUtc);
         context.AlarmEvents.Add(alarm);
         await context.SaveChangesAsync(cancellationToken);
