@@ -50,12 +50,14 @@ public static class DependencyInjection
         services.AddSingleton<IProductionRecorder, ProductionRecorder>();
         services.AddSingleton<IAlarmEventStore, AlarmEventStore>();
         services.AddSingleton<IDowntimeService, DowntimeService>();
+        services.AddSingleton<IScrapEntryService, ScrapEntryService>();
 
         // Okuma tarafı: veritabanı düzenli okunur, ekranlar anlık görüntüyü kullanır.
         services.AddSingleton<IHmiStateStore, HmiStateStore>();
         services.AddSingleton<ITagHistoryReader, TagHistoryReader>();
         services.AddSingleton<IShiftKpiReader, ShiftKpiReader>();
         services.AddSingleton<IProductionStatusReader, ProductionStatusReader>();
+        services.AddSingleton<IDowntimeReasonReader, DowntimeReasonReader>();
         services.AddSingleton<IHmiSynchronizer, DatabaseSynchronizer>();
         services.AddSingleton<IDatabaseStartupCheck, DatabaseStartupCheck>();
 

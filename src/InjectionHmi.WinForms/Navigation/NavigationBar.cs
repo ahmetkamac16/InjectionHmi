@@ -58,6 +58,11 @@ internal sealed class NavigationBar : Panel
             _breadcrumb.Controls.Add(CreateSeparator());
             _breadcrumb.Controls.Add(CreateSegment(machineCode, isCurrent: true, onClick: null));
         }
+        else if (screen == ScreenKind.OperatorStation && machineCode is not null)
+        {
+            _breadcrumb.Controls.Add(CreateSeparator());
+            _breadcrumb.Controls.Add(CreateSegment(UiText.OperatorStationBreadcrumb(machineCode), isCurrent: true, onClick: null));
+        }
         else if (screen == ScreenKind.AlarmSummary)
         {
             _breadcrumb.Controls.Add(CreateSeparator());

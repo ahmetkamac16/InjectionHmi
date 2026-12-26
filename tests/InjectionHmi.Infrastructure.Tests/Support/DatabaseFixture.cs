@@ -48,6 +48,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             DELETE FROM [TagHistory];
             DELETE FROM [TagCurrentValues];
             DELETE FROM [ProductionCycles];
+            DELETE FROM [ManualScrapEntries];
             DELETE FROM [WorkOrders];
             DELETE FROM [DowntimeEvents];
             DELETE FROM [MachineStateLogs];

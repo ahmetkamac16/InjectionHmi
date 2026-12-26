@@ -19,6 +19,7 @@ internal partial class MainForm : Form
     private readonly OverviewScreen _overviewScreen;
     private readonly MachineDetailScreen _machineDetailScreen;
     private readonly AlarmSummaryScreen _alarmSummaryScreen;
+    private readonly OperatorStationScreen _operatorStationScreen;
 
     private readonly MenuStrip _menuStrip = new();
     private readonly AlarmBanner _alarmBanner = new() { Dock = DockStyle.Top, Cursor = Cursors.Hand };
@@ -38,19 +39,22 @@ internal partial class MainForm : Form
         ISimulationControl simulationControl,
         OverviewScreen overviewScreen,
         MachineDetailScreen machineDetailScreen,
-        AlarmSummaryScreen alarmSummaryScreen)
+        AlarmSummaryScreen alarmSummaryScreen,
+        OperatorStationScreen operatorStationScreen)
     {
         ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(simulationControl);
         ArgumentNullException.ThrowIfNull(overviewScreen);
         ArgumentNullException.ThrowIfNull(machineDetailScreen);
         ArgumentNullException.ThrowIfNull(alarmSummaryScreen);
+        ArgumentNullException.ThrowIfNull(operatorStationScreen);
 
         _stateStore = stateStore;
         _simulationControl = simulationControl;
         _overviewScreen = overviewScreen;
         _machineDetailScreen = machineDetailScreen;
         _alarmSummaryScreen = alarmSummaryScreen;
+        _operatorStationScreen = operatorStationScreen;
 
         InitializeComponent();
         Text = UiText.MainWindowTitle;
@@ -78,6 +82,7 @@ internal partial class MainForm : Form
     {
         _stateStore.SnapshotChanged -= OnSnapshotChanged;
         _machineDetailScreen.StopRefreshing();
+        _operatorStationScreen.StopRefreshing();
         base.OnFormClosed(e);
     }
 
@@ -87,11 +92,22 @@ internal partial class MainForm : Form
         ShowScreen(ScreenKind.MachineDetail);
     }
 
+    private void ShowOperatorStation(int machineId)
+    {
+        _operatorStationScreen.ShowMachine(machineId);
+        ShowScreen(ScreenKind.OperatorStation);
+    }
+
     private void ShowScreen(ScreenKind screen)
     {
         if (screen != ScreenKind.MachineDetail)
         {
             _machineDetailScreen.StopRefreshing();
+        }
+
+        if (screen != ScreenKind.OperatorStation)
+        {
+            _operatorStationScreen.StopRefreshing();
         }
 
         _currentScreen = screen;
@@ -110,11 +126,15 @@ internal partial class MainForm : Form
     {
         ScreenKind.MachineDetail => _machineDetailScreen,
         ScreenKind.AlarmSummary => _alarmSummaryScreen,
+        ScreenKind.OperatorStation => _operatorStationScreen,
         _ => _overviewScreen,
     };
 
     private void CreateMenu()
     {
+        var stationMenuBuilder = new OperatorStationMenuBuilder(_stateStore, ShowOperatorStation);
+        _menuStrip.Items.Add(stationMenuBuilder.CreateMenu());
+
         var simulationMenuBuilder = new SimulationMenuBuilder(_simulationControl, _stateStore);
         _menuStrip.Items.Add(simulationMenuBuilder.CreateMenu());
 
@@ -156,21 +176,30 @@ internal partial class MainForm : Form
 
     private void ShowSnapshot(HmiSnapshot snapshot)
     {
-        // Detayı açık olan makine silindiyse genel bakışa dönülür.
-        if (_currentScreen == ScreenKind.MachineDetail
+        int? currentMachineId = GetCurrentMachineId();
+
+        // Açık olan makine silindiyse genel bakışa dönülür.
+        if (currentMachineId is not null
             && snapshot.Machines.Count > 0
-            && snapshot.Machines.All(machine => machine.Id != _machineDetailScreen.MachineId))
+            && snapshot.Machines.All(machine => machine.Id != currentMachineId))
         {
             ShowScreen(ScreenKind.Overview);
             return;
         }
 
         _alarmBanner.ShowAlarms(snapshot);
-        _navigationBar.ShowLocation(_currentScreen, snapshot.FindMachineCode(_machineDetailScreen.MachineId));
+        _navigationBar.ShowLocation(_currentScreen, snapshot.FindMachineCode(currentMachineId));
         _navigationBar.ShowActiveAlarmCount(snapshot.ActiveAlarmCount);
         GetScreen(_currentScreen).ShowSnapshot(snapshot);
         ShowStatusBar(snapshot);
     }
+
+    private int? GetCurrentMachineId() => _currentScreen switch
+    {
+        ScreenKind.MachineDetail => _machineDetailScreen.MachineId,
+        ScreenKind.OperatorStation => _operatorStationScreen.MachineId,
+        _ => null,
+    };
 
     private void ShowStatusBar(HmiSnapshot snapshot)
     {

@@ -37,6 +37,16 @@ internal static class HmiTheme
     public static readonly Font BannerFont = new("Segoe UI", 10F);
     public static readonly Font BannerBoldFont = new("Segoe UI", 10F, FontStyle.Bold);
 
+    // Operatör istasyonu: dokunmatik ekranda uzaktan okunacak büyük yazılar.
+    public static readonly Font StationTextFont = new("Segoe UI", 11F);
+    public static readonly Font StationButtonFont = new("Segoe UI", 12F, FontStyle.Bold);
+    public static readonly Font StationTitleFont = new("Segoe UI", 16F, FontStyle.Bold);
+    public static readonly Font StationValueFont = new("Segoe UI", 24F, FontStyle.Bold);
+
+    // Seçili düğme (ör. hurda nedeni): renk değil koyu gri zemin; renk alarmlara ayrılmıştır.
+    public static readonly Color SelectedSurface = Color.FromArgb(70, 70, 70);
+    public static readonly Color SelectedText = Color.FromArgb(245, 245, 245);
+
     public static Color ForPriority(AlarmPriority priority) => priority switch
     {
         AlarmPriority.High => AlarmHigh,

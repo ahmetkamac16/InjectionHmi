@@ -136,7 +136,8 @@ InjectionHmi.slnx
 - Form ve UserControl'ler yalnızca gösterir ve olay iletir; mantık Presenter'larda ve Core servislerinde durur (MVP).
 - Ekranlar veritabanını doğrudan okumaz; `IHmiStateStore` üzerinden yayınlanan `HmiSnapshot`'ı gösterir.
   İstisnalar presenter aracılığıyla okunan geçmiş ve hesaplanmış verilerdir: trendler (`ITagHistoryReader`),
-  vardiya OEE'si (`IShiftKpiReader`) ve iş emri/duruş bilgisi (`IProductionStatusReader`).
+  vardiya OEE'si (`IShiftKpiReader`), iş emri/duruş bilgisi (`IProductionStatusReader`) ve duruş sebepleri
+  (`IDowntimeReasonReader`).
 - Her ekran `Screens/` altında `IHmiScreen` uygulayan bir `UserControl`'dür; gezinme `MainForm` içindedir.
   Ekran mantığı (veri yükleme, alarm onayı) `Presenters/` altındaki sınıflardadır.
 - ScottPlot yalnızca `Controls/TrendChart` içinde kullanılır.
@@ -162,6 +163,10 @@ InjectionHmi.slnx
   bunu yalnızca `ProductionRecorder` (ve aynı kuralla geriye dönük veri üretimi) yapar. Duruş sebebi `IDowntimeService` ile atanır.
 - Çevrimler aktif iş emrine bağlanır; iş emri geçişleri (tamamlama, sıradakini başlatma) Core'daki `WorkOrderFlow` ile yapılır.
   Simülasyonda iş emirlerini `WorkOrderPlanner` üretir; gerçek bir tesiste bu iş planlama sisteminindir.
+- Manuel hurda yalnızca `IScrapEntryService` ile girilir: makinenin iyi saydığı parçayı hurdaya çevirir
+  (iş emrinde iyi adet azalır, hurda artar; vardiya OEE'sinde toplam aynı kalır, kalite düşer).
+- Operatör istasyonu (`OperatorStationScreen`) makinenin başındaki terminaldir; genel bakış ve makine detayı vardiya
+  amiri tarafındadır. İstasyondaki büyük yazı tipleri ve seçili düğme renkleri de `HmiTheme` içindedir.
 - Anlık değerler `TagCurrentValues` tablosunda (tag başına tek satır, güncellenir), geçmiş değerler `TagHistory` tablosunda (yalnızca ekleme) tutulur.
 - Her proses değeri **değer + zaman damgası + kalite** (`Value`, `SourceTimestamp`, `Quality`) ile taşınır ve saklanır.
 - Tarih/saat değerleri UTC olarak saklanır, arayüzde yerel saate çevrilir. `DateTime.Now` yerine `IClock` soyutlaması kullanılır.

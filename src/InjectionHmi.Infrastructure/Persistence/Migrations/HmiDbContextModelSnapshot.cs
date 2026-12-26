@@ -608,6 +608,46 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                     b.ToTable("MachineStateLogs", (string)null);
                 });
 
+            modelBuilder.Entity("InjectionHmi.Core.Production.ManualScrapEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("MachineId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkOrderId");
+
+                    b.HasIndex("MachineId", "RecordedAt");
+
+                    b.ToTable("ManualScrapEntries", (string)null);
+                });
+
             modelBuilder.Entity("InjectionHmi.Core.Production.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -1514,6 +1554,20 @@ namespace InjectionHmi.Infrastructure.Persistence.Migrations
                         .HasForeignKey("MachineId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("InjectionHmi.Core.Production.ManualScrapEntry", b =>
+                {
+                    b.HasOne("InjectionHmi.Core.Machines.Machine", null)
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InjectionHmi.Core.WorkOrders.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("InjectionHmi.Core.Production.ProductionCycle", b =>

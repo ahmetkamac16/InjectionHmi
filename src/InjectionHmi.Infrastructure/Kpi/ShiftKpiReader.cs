@@ -69,6 +69,14 @@ internal sealed class ShiftKpiReader(
             })
             .ToDictionaryAsync(counts => counts.MachineId, cancellationToken);
 
+        // Operatörün elle girdiği hurda: makinenin iyi saydığı parçalardır; toplam değişmez, hurda artar.
+        Dictionary<int, int> manualScrap = await context.ManualScrapEntries
+            .AsNoTracking()
+            .Where(entry => entry.RecordedAt >= windowStart && entry.RecordedAt < windowEnd)
+            .GroupBy(entry => entry.MachineId)
+            .Select(group => new { MachineId = group.Key, Quantity = group.Sum(entry => entry.Quantity) })
+            .ToDictionaryAsync(item => item.MachineId, item => item.Quantity, cancellationToken);
+
         TimeSpan elapsedTime = windowEnd > windowStart ? windowEnd - windowStart : TimeSpan.Zero;
         var inputs = new List<(int MachineId, OeeInput Input)>();
 
@@ -88,7 +96,7 @@ internal sealed class ShiftKpiReader(
             TimeSpan plannedTime = elapsedTime - plannedDowntime;
 
             int total = cycleCounts.TryGetValue(machine.Id, out var counts) ? counts.Total : 0;
-            int scrap = counts?.Scrap ?? 0;
+            int scrap = Math.Min(total, (counts?.Scrap ?? 0) + manualScrap.GetValueOrDefault(machine.Id));
 
             inputs.Add((machine.Id, new OeeInput(plannedTime, runTime, machine.IdealCycleTimeSeconds, total, scrap)));
         }
