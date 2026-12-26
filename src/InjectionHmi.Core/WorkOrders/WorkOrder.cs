@@ -94,6 +94,28 @@ public sealed class WorkOrder
         }
     }
 
+    /// <summary>
+    /// Makinenin iyi saydığı parçaların bir kısmını hurdaya çevirir (operatörün elle girdiği hurda).
+    /// </summary>
+    public Result ReclassifyAsScrap(int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+
+        if (Status != WorkOrderStatus.Active)
+        {
+            return Result.Failure(WorkOrderErrors.NotActive);
+        }
+
+        if (quantity > GoodQuantity)
+        {
+            return Result.Failure(WorkOrderErrors.NotEnoughGoodParts);
+        }
+
+        GoodQuantity -= quantity;
+        ScrapQuantity += quantity;
+        return Result.Success();
+    }
+
     public Result Complete(DateTime completedAtUtc)
     {
         if (Status != WorkOrderStatus.Active)

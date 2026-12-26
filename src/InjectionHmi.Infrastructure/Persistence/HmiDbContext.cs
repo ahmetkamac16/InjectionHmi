@@ -43,6 +43,8 @@ public sealed class HmiDbContext(DbContextOptions<HmiDbContext> options) : DbCon
 
     public DbSet<DowntimeEvent> DowntimeEvents => Set<DowntimeEvent>();
 
+    public DbSet<ManualScrapEntry> ManualScrapEntries => Set<ManualScrapEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HmiDbContext).Assembly);

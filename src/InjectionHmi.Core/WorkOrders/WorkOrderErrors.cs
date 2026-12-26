@@ -10,5 +10,9 @@ public static class WorkOrderErrors
 
     public static readonly Error NotActive = new(
         "WorkOrder.NotActive",
-        "Only an active work order can be completed.");
+        "The work order is not active.");
+
+    public static readonly Error NotEnoughGoodParts = new(
+        "WorkOrder.NotEnoughGoodParts",
+        "The work order does not have that many good parts.");
 }

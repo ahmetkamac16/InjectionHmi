@@ -86,6 +86,26 @@ public sealed class ShiftKpiReaderTests(DatabaseFixture fixture) : IAsyncLifetim
         Assert.Equal(60.0 / 90, imm01.Availability, Precision);
     }
 
+    [Fact]
+    public async Task GetReportAsync_ManualScrap_LowersQualityButNotTotal()
+    {
+        await SeedImm01ProductionAsync(totalCycles: 100, scrapCycles: 0);
+
+        await using (HmiDbContext context = fixture.ContextFactory.CreateDbContext())
+        {
+            context.ManualScrapEntries.Add(
+                ManualScrapEntry.Create(SeedIds.Imm01, null, ScrapReason.Flash, 5, "Operator01", _shiftStartUtc.AddMinutes(30)));
+            await context.SaveChangesAsync();
+        }
+
+        ShiftKpiReport report = await CreateReader().GetReportAsync(0, CancellationToken.None);
+
+        OeeResult imm01 = report.FindMachine(SeedIds.Imm01)!;
+        Assert.Equal(100, imm01.TotalCount);
+        Assert.Equal(5, imm01.ScrapCount);
+        Assert.Equal(0.95, imm01.Quality, Precision);
+    }
+
     private ShiftKpiReader CreateReader() =>
         new(fixture.ContextFactory, new FixedClock(_nowUtc), new PlantOptions(_plantTimeZone));
 

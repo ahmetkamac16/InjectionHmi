@@ -57,8 +57,10 @@ internal static class Program
         builder.Services.AddSingleton<MachineDetailPresenter>();
         builder.Services.AddSingleton<ShiftKpiPresenter>();
         builder.Services.AddSingleton<ProductionStatusPresenter>();
+        builder.Services.AddSingleton<OperatorStationPresenter>();
         builder.Services.AddSingleton<OverviewScreen>();
         builder.Services.AddSingleton<MachineDetailScreen>();
+        builder.Services.AddSingleton<OperatorStationScreen>();
         builder.Services.AddSingleton<AlarmSummaryScreen>();
         builder.Services.AddSingleton<MainForm>();
 

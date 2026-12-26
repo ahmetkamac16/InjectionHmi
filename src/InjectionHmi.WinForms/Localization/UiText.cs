@@ -1,7 +1,9 @@
 using System.Globalization;
 using InjectionHmi.Core.Alarms;
+using InjectionHmi.Core.Downtime;
 using InjectionHmi.Core.Common;
 using InjectionHmi.Core.Machines;
+using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
@@ -98,6 +100,38 @@ internal static class UiText
     public const string NoDowntimes = "Kayıtlı duruş yok";
 
     public const string NoDowntimeReason = "Sebep girilmedi";
+
+    public const string OperatorStationMenu = "Operatör istasyonu";
+
+    public const string ReasonRequiredShort = "Duruş sebebi girin";
+
+    public const string NoDowntimeWaiting = "Sebep bekleyen duruş yok";
+
+    public const string SelectReasonForOpenDowntime = "Makine duruşta — sebep seçin";
+
+    public const string OpenDowntimeTitle = "Süren duruş — sebebi değiştirmek için seçin";
+
+    public const string SelectReasonForPastDowntime = "Sebebi girilmemiş duruş — sebep seçin";
+
+    public const string ReasonSaved = "Duruş sebebi kaydedildi.";
+
+    public const string ManualScrapTitle = "Manuel hurda girişi";
+
+    public const string SaveScrap = "Hurda kaydet";
+
+    public const string SelectScrapReason = "Önce hurda nedenini seçin.";
+
+    public const string SaveFailed = "Kayıt yapılamadı; bağlantıyı kontrol edip tekrar deneyin.";
+
+    public const string StationCycleTimeCaption = "Son çevrim süresi";
+
+    public const string StationOeeCaption = "Vardiya OEE";
+
+    public const string StationGoodCaption = "İyi parça";
+
+    public const string StationScrapCaption = "Hurda";
+
+    public const string ThisShift = "bu vardiya";
 
     public static string DescribeConnection(ConnectionStatus status) => status switch
     {
@@ -206,6 +240,72 @@ internal static class UiText
 
     public static string DescribeDowntimeReason(string reasonName, bool isPlanned) =>
         isPlanned ? $"{reasonName} (planlı)" : reasonName;
+
+    public static string OperatorStationBreadcrumb(string machineCode) => $"Operatör istasyonu · {machineCode}";
+
+    public static string StationShiftAndOperator(string shift, string operatorName) => $"{shift}  ·  Operatör: {operatorName}";
+
+    public static string StateSince(string localTime) => $"{localTime}'den beri";
+
+    public static string GoodOfPlanned(string good, string planned) => $"{good} / {planned}";
+
+    public static string StationOrderDetails(string scrap, string remaining, string estimatedFinish) =>
+        $"Hurda {scrap}  ·  Kalan {remaining}  ·  Tahmini bitiş {estimatedFinish}";
+
+    public static string DowntimeWithReason(string timeRange, string duration, string reasonName) =>
+        $"{timeRange}  ·  {duration}  ·  Sebep: {reasonName}";
+
+    public static string DowntimeWithoutReason(string timeRange, string duration) => $"{timeRange}  ·  {duration}";
+
+    public static string TileKpiDetail(string availability, string performance, string quality) =>
+        $"K {availability} · P {performance} · Q {quality}";
+
+    public static string IdealCycleTime(string seconds) => $"İdeal {seconds} s";
+
+    public static string ScrapSaved(string quantity, string reason) => $"{quantity} adet hurda kaydedildi ({reason}).";
+
+    public static string DescribeScrapReason(ScrapReason reason) => reason switch
+    {
+        ScrapReason.ShortShot => "Eksik baskı",
+        ScrapReason.Flash => "Çapak",
+        ScrapReason.SinkMark => "Çökme izi",
+        ScrapReason.Splay => "Gümüş çizgi",
+        ScrapReason.Other => "Diğer",
+        _ => "—",
+    };
+
+    /// <summary>Operatör istasyonundaki komutların iş kuralı hataları.</summary>
+    public static string DescribeStationError(Error error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+
+        if (error == ScrapErrors.ExceedsGoodQuantity)
+        {
+            return "Adet, aktif iş emrindeki iyi parça sayısından fazla.";
+        }
+
+        if (error == ScrapErrors.InvalidQuantity)
+        {
+            return $"Adet 1 ile {ManualScrapEntry.MaxQuantity} arasında olmalı.";
+        }
+
+        if (error == ScrapErrors.InvalidReason)
+        {
+            return SelectScrapReason;
+        }
+
+        if (error == DowntimeErrors.NotFound || error == ScrapErrors.MachineNotFound)
+        {
+            return "Kayıt bulunamadı; ekran yenileniyor.";
+        }
+
+        if (error == DowntimeErrors.ReasonNotFound)
+        {
+            return "Seçilen sebep tanımlı değil.";
+        }
+
+        return SaveFailed;
+    }
 
     public static string ShiftProductionCounts(string totalParts, string goodParts, string scrapParts) =>
         $"Toplam {totalParts}  ·  İyi {goodParts}  ·  Hurda {scrapParts}";
