@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Synchronization;
+using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.WinForms.Controls;
 using InjectionHmi.WinForms.Presenters;
 using InjectionHmi.WinForms.Shell;
@@ -9,28 +10,32 @@ using InjectionHmi.WinForms.Theme;
 namespace InjectionHmi.WinForms.Screens;
 
 /// <summary>
-/// Seviye 1 – Hat genel bakış: makine kutuları, hattın vardiya OEE'si ve hat seviyesindeki ekipman.
-/// Bir makine kutusuna tıklanınca o makinenin detay ekranı istenir.
+/// Seviye 1 – Hat genel bakış: makine kartları (proses değerleri, iş emri ilerlemesi, vardiya OEE'si),
+/// hattın vardiya OEE'si ve hat seviyesindeki ekipman. Bir makine kartına tıklanınca o makinenin
+/// detay ekranı istenir.
 /// </summary>
 internal sealed class OverviewScreen : UserControl, IHmiScreen
 {
-    private const int ContentPadding = 12;
-    private const int TileMargin = 8;
+    private const int ContentPadding = HmiTheme.Spacing;
+    private const int TileMargin = HmiTheme.SpacingSmall;
 
     private readonly FlowLayoutPanel _tilePanel = new();
     private readonly LinePanel _linePanel = new();
     private readonly Dictionary<int, MachineTile> _machineTiles = [];
     private readonly ShiftKpiPresenter _kpiPresenter;
+    private readonly ProductionStatusPresenter _productionPresenter;
     private readonly System.Windows.Forms.Timer _kpiTimer = new() { Interval = ShiftKpiPresenter.RefreshIntervalMilliseconds };
 
     private ShiftKpiReport? _kpiReport;
     private bool _isLoadingKpi;
     private bool _hasRequestedKpi;
 
-    public OverviewScreen(ShiftKpiPresenter kpiPresenter)
+    public OverviewScreen(ShiftKpiPresenter kpiPresenter, ProductionStatusPresenter productionPresenter)
     {
         ArgumentNullException.ThrowIfNull(kpiPresenter);
+        ArgumentNullException.ThrowIfNull(productionPresenter);
         _kpiPresenter = kpiPresenter;
+        _productionPresenter = productionPresenter;
 
         BackColor = HmiTheme.Background;
 
@@ -119,6 +124,13 @@ internal sealed class OverviewScreen : UserControl, IHmiScreen
             }
 
             _linePanel.ShowKpi(_kpiReport);
+
+            // İş emri ilerlemesi de aynı turda yenilenir (makine başına bir sorgu).
+            foreach ((int machineId, MachineTile tile) in _machineTiles.ToArray())
+            {
+                MachineProductionStatus status = await _productionPresenter.LoadAsync(machineId, CancellationToken.None);
+                tile.ShowWorkOrder(status.ActiveOrder);
+            }
         }
         catch (Exception)
         {

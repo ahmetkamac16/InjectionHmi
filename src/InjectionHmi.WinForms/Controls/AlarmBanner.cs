@@ -11,9 +11,9 @@ namespace InjectionHmi.WinForms.Controls;
 /// </summary>
 internal sealed class AlarmBanner : Control
 {
-    public const int BannerHeight = 40;
+    public const int BannerHeight = 46;
 
-    private const int ContentPadding = 10;
+    private const int ContentPadding = HmiTheme.SpacingLarge;
     private const int IndicatorSize = 22;
     private const int RightColumnWidth = 260;
     private const int BottomBorderWidth = 1;

@@ -1,32 +1,36 @@
 using System.ComponentModel;
-using System.Drawing.Drawing2D;
 using InjectionHmi.Core.Kpi;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
+using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.WinForms.Localization;
 using InjectionHmi.WinForms.Theme;
 
 namespace InjectionHmi.WinForms.Controls;
 
 /// <summary>
-/// Genel bakış ekranındaki makine kutusu: kod ve ad, durum, en acil alarm, üç ana proses
-/// değeri ve sayaçlar. Normal durumda tamamen gri; renk yalnızca alarm ve sınır dışı değerde görünür.
+/// Genel bakış ekranındaki makine kartı: kod ve ad, durum simgesi, en acil alarm, üç ana proses
+/// değeri, aktif iş emrinin ilerlemesi ve vardiya OEE'si. Normal durumda tamamen gri; renk
+/// yalnızca alarm ve sınır dışı değerde görünür.
 /// </summary>
-internal sealed class MachineTile : Control
+internal sealed class MachineTile : CardControl
 {
     public const int TileWidth = 320;
-    public const int TileHeight = 312;
+    public const int TileHeight = 350;
 
-    private const int ContentPadding = 10;
+    private const int ContentPadding = 12;
     private const int HeaderHeight = 26;
-    private const int StateHeight = 20;
+    private const int StateHeight = 22;
+    private const int StateIconSize = 14;
     private const int GaugeSpacing = 4;
-    private const int FooterLineHeight = 18;
+    private const int SectionSpacing = 6;
+    private const int LineHeight = 18;
+    private const int ProgressBarHeight = 6;
     private const int AlarmIndicatorSize = 22;
     private const int UnacknowledgedBorderWidth = 3;
 
-    // Kutuda gösterilen proses değerleri (sırasıyla).
+    // Kartta gösterilen proses değerleri (sırasıyla).
     private static readonly string[] _summaryTagNames =
     [
         LineTagNames.CycleTime,
@@ -39,17 +43,11 @@ internal sealed class MachineTile : Control
     private AlarmSnapshot? _mostUrgentAlarm;
     private int _alarmCount;
     private OeeResult? _shiftKpi;
+    private WorkOrderSummary? _activeOrder;
+    private bool _isProductionLoaded;
 
     public MachineTile()
     {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint
-            | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.UserPaint
-            | ControlStyles.ResizeRedraw,
-            true);
-
-        BackColor = HmiTheme.Surface;
         Size = new Size(TileWidth, TileHeight);
         Cursor = Cursors.Hand;
     }
@@ -57,6 +55,13 @@ internal sealed class MachineTile : Control
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int? MachineId => _machine?.Id;
+
+    // Onaylanmamış alarm varsa çerçeve kalınlaşır ve alarm rengini alır.
+    protected override Color CardBorderColor =>
+        _mostUrgentAlarm is { IsUnacknowledged: true } alarm ? HmiTheme.ForPriority(alarm.Priority) : HmiTheme.Border;
+
+    protected override float CardBorderWidth =>
+        _mostUrgentAlarm is { IsUnacknowledged: true } ? UnacknowledgedBorderWidth : 1F;
 
     public void ShowMachine(MachineSnapshot machine, HmiSnapshot snapshot)
     {
@@ -80,19 +85,27 @@ internal sealed class MachineTile : Control
         Invalidate();
     }
 
+    /// <summary>Makinenin aktif iş emri; aktif iş emri yoksa null.</summary>
+    public void ShowWorkOrder(WorkOrderSummary? activeOrder)
+    {
+        _activeOrder = activeOrder;
+        _isProductionLoaded = true;
+        Invalidate();
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
 
         Graphics graphics = e.Graphics;
         int top = ContentPadding;
-        int contentWidth = Width - (2 * ContentPadding);
+        int contentWidth = Width - (2 * ContentPadding) - HmiTheme.ShadowOffset;
 
         DrawHeader(graphics, new Rectangle(ContentPadding, top, contentWidth, HeaderHeight));
         top += HeaderHeight;
 
         DrawState(graphics, new Rectangle(ContentPadding, top, contentWidth, StateHeight));
-        top += StateHeight + GaugeSpacing;
+        top += StateHeight + SectionSpacing;
 
         foreach (TagSnapshot? tag in _summaryTags)
         {
@@ -100,9 +113,13 @@ internal sealed class MachineTile : Control
             top += GaugeRenderer.Height + GaugeSpacing;
         }
 
-        int footerTop = Height - ContentPadding - (2 * FooterLineHeight);
-        DrawShiftKpi(graphics, new Rectangle(ContentPadding, footerTop, contentWidth, 2 * FooterLineHeight));
-        DrawBorder(graphics);
+        DrawDivider(graphics, top, contentWidth);
+        top += SectionSpacing;
+
+        DrawWorkOrder(graphics, new Rectangle(ContentPadding, top, contentWidth, LineHeight + ProgressBarHeight + 4));
+
+        int footerTop = Height - ContentPadding - HmiTheme.ShadowOffset - (2 * LineHeight);
+        DrawShiftKpi(graphics, new Rectangle(ContentPadding, footerTop, contentWidth, 2 * LineHeight));
     }
 
     private void DrawHeader(Graphics graphics, Rectangle bounds)
@@ -118,7 +135,7 @@ internal sealed class MachineTile : Control
         var nameBounds = new Rectangle(
             bounds.Left + codeSize.Width,
             bounds.Top,
-            bounds.Width - codeSize.Width - AlarmIndicatorSize - ContentPadding,
+            bounds.Width - codeSize.Width - (2 * AlarmIndicatorSize) - ContentPadding,
             bounds.Height);
         DrawText(graphics, _machine.Name, HmiTheme.SmallFont, nameBounds, HmiTheme.TextSecondary, TextFormatFlags.Left);
 
@@ -163,19 +180,63 @@ internal sealed class MachineTile : Control
         }
 
         bool isFault = _machine.State == MachineState.Fault;
+        Color color = isFault ? HmiTheme.Abnormal : HmiTheme.TextSecondary;
+
+        var iconBounds = new Rectangle(bounds.Left, bounds.Top + ((bounds.Height - StateIconSize) / 2), StateIconSize, StateIconSize);
+        HmiDrawing.DrawStateIcon(graphics, _machine.State, iconBounds, color);
+
+        var textBounds = new Rectangle(iconBounds.Right + HmiTheme.SpacingSmall, bounds.Top, bounds.Width - StateIconSize - HmiTheme.SpacingSmall, bounds.Height);
         DrawText(
             graphics,
-            UiText.MachineStateLabel(_machine.State),
+            UiText.DescribeMachineState(_machine.State),
             isFault ? HmiTheme.CaptionBoldFont : HmiTheme.CaptionFont,
-            bounds,
-            isFault ? HmiTheme.Abnormal : HmiTheme.TextSecondary,
+            textBounds,
+            color,
             TextFormatFlags.Left);
+
+        DrawText(
+            graphics,
+            UiText.StateSince(ValueFormatter.FormatShortLocalTime(_machine.StateChangedAt)),
+            HmiTheme.SmallFont,
+            textBounds,
+            HmiTheme.TextMuted,
+            TextFormatFlags.Right);
+    }
+
+    private void DrawWorkOrder(Graphics graphics, Rectangle bounds)
+    {
+        var textBounds = bounds with { Height = LineHeight };
+
+        if (_activeOrder is not { } order)
+        {
+            string text = _isProductionLoaded ? UiText.NoActiveWorkOrder : UiText.WorkOrderLoading;
+            DrawText(graphics, text, HmiTheme.SmallFont, textBounds, HmiTheme.TextMuted, TextFormatFlags.Left);
+            return;
+        }
+
+        DrawText(
+            graphics,
+            UiText.TileWorkOrder(order.OrderNumber, order.ProductName),
+            HmiTheme.CaptionFont,
+            textBounds,
+            HmiTheme.TextPrimary,
+            TextFormatFlags.Left);
+        DrawText(
+            graphics,
+            UiText.GoodOfPlanned(ValueFormatter.FormatCount(order.GoodQuantity), ValueFormatter.FormatCount(order.PlannedQuantity)),
+            HmiTheme.CaptionBoldFont,
+            textBounds,
+            HmiTheme.TextPrimary,
+            TextFormatFlags.Right);
+
+        var bar = new Rectangle(bounds.Left, textBounds.Bottom + 2, bounds.Width, ProgressBarHeight);
+        HmiDrawing.DrawProgressBar(graphics, bar, order.Progress);
     }
 
     private void DrawShiftKpi(Graphics graphics, Rectangle bounds)
     {
-        var firstLine = bounds with { Height = FooterLineHeight };
-        var secondLine = bounds with { Y = bounds.Y + FooterLineHeight, Height = FooterLineHeight };
+        var firstLine = bounds with { Height = LineHeight };
+        var secondLine = bounds with { Y = bounds.Y + LineHeight, Height = LineHeight };
 
         if (_shiftKpi is null)
         {
@@ -206,15 +267,10 @@ internal sealed class MachineTile : Control
             TextFormatFlags.Left);
     }
 
-    private void DrawBorder(Graphics graphics)
+    private static void DrawDivider(Graphics graphics, int top, int width)
     {
-        // Onaylanmamış alarm varsa çerçeve kalınlaşır ve alarm rengini alır.
-        bool hasUnacknowledgedAlarm = _mostUrgentAlarm?.IsUnacknowledged == true;
-        Color color = hasUnacknowledgedAlarm ? HmiTheme.ForPriority(_mostUrgentAlarm!.Priority) : HmiTheme.Border;
-        int width = hasUnacknowledgedAlarm ? UnacknowledgedBorderWidth : 1;
-
-        using var pen = new Pen(color, width) { Alignment = PenAlignment.Inset };
-        graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+        using var pen = new Pen(HmiTheme.GaugeTrack);
+        graphics.DrawLine(pen, ContentPadding, top, ContentPadding + width, top);
     }
 
     private static void DrawText(

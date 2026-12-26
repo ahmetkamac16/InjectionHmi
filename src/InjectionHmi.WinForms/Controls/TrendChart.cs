@@ -25,6 +25,8 @@ internal sealed class TrendChart : UserControl
         ScottPlot.Plot plot = _formsPlot.Plot;
         plot.FigureBackground.Color = ToPlotColor(HmiTheme.Surface);
         plot.DataBackground.Color = ToPlotColor(HmiTheme.Surface);
+        plot.Axes.Color(ToPlotColor(HmiTheme.TextSecondary));
+        plot.Grid.MajorLineColor = ToPlotColor(HmiTheme.TrendGrid);
         plot.Axes.DateTimeTicksBottom();
     }
 

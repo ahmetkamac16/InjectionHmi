@@ -8,42 +8,29 @@ using InjectionHmi.WinForms.Theme;
 namespace InjectionHmi.WinForms.Shell;
 
 /// <summary>
-/// Hat seviyesindeki bilgiler: hattın vardiya OEE'si ve makinelere ait olmayan ekipman
-/// (merkezi kurutucu).
+/// Hat seviyesindeki bilgiler (tek kart): hattın vardiya OEE'si ve makinelere ait olmayan
+/// ekipman (merkezi kurutucu).
 /// </summary>
-internal sealed class LinePanel : Panel
+internal sealed class LinePanel : CardPanel
 {
-    private const int PanelPadding = 10;
-    private const int TitleHeight = 26;
-    private const int SectionSpacing = 8;
-
-    private readonly KpiPanel _lineKpiPanel = new() { Dock = DockStyle.Top };
-    private readonly Panel _spacer = new() { Dock = DockStyle.Top, Height = SectionSpacing };
-    private readonly ContextGauge _dryerDewPointGauge = new() { Dock = DockStyle.Top };
+    private readonly KpiPanel _lineKpiPanel = new() { Dock = DockStyle.Top, ShowCard = false };
+    private readonly Panel _divider = new() { Dock = DockStyle.Top, Height = 1, BackColor = HmiTheme.GaugeTrack };
+    private readonly Panel _spacer = new() { Dock = DockStyle.Top, Height = HmiTheme.SpacingSmall };
+    private readonly ContextGauge _dryerDewPointGauge = new() { Dock = DockStyle.Top, ShowCard = false };
 
     public LinePanel()
     {
-        BackColor = HmiTheme.Surface;
-        Padding = new Padding(PanelPadding);
+        Title = UiText.LinePanelTitle;
         Size = new Size(
             MachineTile.TileWidth,
-            TitleHeight + KpiPanel.PanelHeight + SectionSpacing + _dryerDewPointGauge.Height + (2 * PanelPadding));
-
-        var title = new Label
-        {
-            Text = UiText.LinePanelTitle,
-            Font = HmiTheme.CaptionBoldFont,
-            ForeColor = HmiTheme.TextPrimary,
-            Dock = DockStyle.Top,
-            Height = TitleHeight,
-        };
+            Padding.Vertical + KpiPanel.PanelHeight + _divider.Height + _spacer.Height + _dryerDewPointGauge.Height);
 
         // Dock sırası: sonra eklenen önce (en üstte) yerleşir.
-        // Yukarıdan aşağı: başlık, hat OEE'si, boşluk, kurutucu.
+        // Yukarıdan aşağı: hat OEE'si, ayırıcı çizgi, boşluk, kurutucu.
         Controls.Add(_dryerDewPointGauge);
         Controls.Add(_spacer);
+        Controls.Add(_divider);
         Controls.Add(_lineKpiPanel);
-        Controls.Add(title);
     }
 
     public void ShowLine(HmiSnapshot snapshot)

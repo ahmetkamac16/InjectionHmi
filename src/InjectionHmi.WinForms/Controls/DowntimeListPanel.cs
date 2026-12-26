@@ -8,12 +8,12 @@ namespace InjectionHmi.WinForms.Controls;
 /// Makinenin son duruşları: zaman aralığı, süre ve sebep. Sebebi girilmemiş duruşlar
 /// mor (anormal, alarm değil) gösterilir.
 /// </summary>
-internal sealed class DowntimeListPanel : Control
+internal sealed class DowntimeListPanel : CardControl
 {
-    public const int PanelHeight = 142;
+    public const int PanelHeight = 158;
 
-    private const int InnerPadding = 8;
-    private const int TitleHeight = 22;
+    private const int InnerPadding = 10;
+    private const int TitleHeight = 26;
     private const int RowHeight = 20;
     private const int TimeColumnWidth = 96;
     private const int DurationColumnWidth = 64;
@@ -23,14 +23,6 @@ internal sealed class DowntimeListPanel : Control
 
     public DowntimeListPanel()
     {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint
-            | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.UserPaint
-            | ControlStyles.ResizeRedraw,
-            true);
-
-        BackColor = HmiTheme.Surface;
         Height = PanelHeight;
     }
 
@@ -49,10 +41,10 @@ internal sealed class DowntimeListPanel : Control
 
         Graphics graphics = e.Graphics;
         int left = InnerPadding;
-        int width = Width - (2 * InnerPadding);
+        int width = Width - (2 * InnerPadding) - HmiTheme.ShadowOffset;
         int top = InnerPadding;
 
-        DrawText(graphics, UiText.RecentDowntimesTitle, HmiTheme.CaptionBoldFont, new Rectangle(left, top, width, TitleHeight), HmiTheme.TextPrimary);
+        DrawText(graphics, UiText.RecentDowntimesTitle, HmiTheme.CardTitleFont, new Rectangle(left, top, width, TitleHeight), HmiTheme.TextPrimary);
         top += TitleHeight;
 
         if (_downtimes.Count == 0)
@@ -60,19 +52,27 @@ internal sealed class DowntimeListPanel : Control
             DrawText(graphics, UiText.NoDowntimes, HmiTheme.CaptionFont, new Rectangle(left, top, width, RowHeight), HmiTheme.TextMuted);
         }
 
+        int rowIndex = 0;
+
         foreach (DowntimeSummary downtime in _downtimes)
         {
-            if (top + RowHeight > Height - InnerPadding)
+            if (top + RowHeight > Height - InnerPadding - HmiTheme.ShadowOffset)
             {
                 break;
             }
 
-            DrawRow(graphics, downtime, new Rectangle(left, top, width, RowHeight));
-            top += RowHeight;
-        }
+            var rowBounds = new Rectangle(left, top, width, RowHeight);
 
-        using var borderPen = new Pen(HmiTheme.Border);
-        graphics.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
+            if (rowIndex % 2 == 1)
+            {
+                using var rowBrush = new SolidBrush(HmiTheme.SurfaceAlternate);
+                graphics.FillRectangle(rowBrush, rowBounds);
+            }
+
+            DrawRow(graphics, downtime, rowBounds with { X = rowBounds.X + 4, Width = rowBounds.Width - 8 });
+            top += RowHeight;
+            rowIndex++;
+        }
     }
 
     private void DrawRow(Graphics graphics, DowntimeSummary downtime, Rectangle bounds)

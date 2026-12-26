@@ -8,7 +8,7 @@ namespace InjectionHmi.WinForms.Controls;
 /// Manuel hurda girişi: neden seçimi, adet (− / +) ve kaydet düğmesi.
 /// Makinenin algılayamadığı hatalı parçalar için kullanılır.
 /// </summary>
-internal sealed class ScrapEntryPanel : UserControl
+internal sealed class ScrapEntryPanel : CardPanel
 {
     private const int ReasonColumns = 3;
     private const int TitleHeight = 34;
@@ -29,10 +29,10 @@ internal sealed class ScrapEntryPanel : UserControl
     private readonly Label _titleLabel = new();
     private readonly Label _messageLabel = new();
     private readonly Label _quantityLabel = new();
-    private readonly StationButton _decreaseButton = new() { Text = "−", Dock = DockStyle.Left, Width = StepButtonWidth };
-    private readonly StationButton _increaseButton = new() { Text = "+", Dock = DockStyle.Left, Width = StepButtonWidth };
-    private readonly StationButton _saveButton = new() { Text = UiText.SaveScrap, Dock = DockStyle.Fill };
-    private readonly Dictionary<ScrapReason, StationButton> _reasonButtons = [];
+    private readonly HmiButton _decreaseButton = new() { Text = "−", Dock = DockStyle.Left, Width = StepButtonWidth };
+    private readonly HmiButton _increaseButton = new() { Text = "+", Dock = DockStyle.Left, Width = StepButtonWidth };
+    private readonly HmiButton _saveButton = new() { Text = UiText.SaveScrap, Dock = DockStyle.Fill };
+    private readonly Dictionary<ScrapReason, HmiButton> _reasonButtons = [];
 
     private ScrapReason? _selectedReason;
     private int _quantity = 1;
@@ -40,10 +40,6 @@ internal sealed class ScrapEntryPanel : UserControl
 
     public ScrapEntryPanel()
     {
-        BackColor = HmiTheme.Surface;
-        Padding = new Padding(10);
-        BorderStyle = BorderStyle.FixedSingle;
-
         _titleLabel.Text = UiText.ManualScrapTitle;
         _titleLabel.Font = HmiTheme.StationTitleFont;
         _titleLabel.ForeColor = HmiTheme.TextPrimary;
@@ -109,7 +105,7 @@ internal sealed class ScrapEntryPanel : UserControl
 
         foreach (ScrapReason reason in _reasons)
         {
-            var button = new StationButton { Text = UiText.DescribeScrapReason(reason) };
+            var button = new HmiButton { Text = UiText.DescribeScrapReason(reason) };
             button.Click += (_, _) =>
             {
                 _selectedReason = reason;
@@ -162,7 +158,7 @@ internal sealed class ScrapEntryPanel : UserControl
     {
         _quantityLabel.Text = ValueFormatter.FormatCount(_quantity);
 
-        foreach ((ScrapReason reason, StationButton button) in _reasonButtons)
+        foreach ((ScrapReason reason, HmiButton button) in _reasonButtons)
         {
             button.IsSelected = reason == _selectedReason;
             button.Enabled = !_isBusy;

@@ -221,7 +221,11 @@ Bu depo herkese açıktır. Depoya giren her şey herkes tarafından görülebil
   `Infrastructure/Alarms/AlarmMonitor` yazar). Operatör yalnızca onaylar. Güvenilmeyen (kalitesi Good olmayan)
   veriyle alarm oluşturulmaz veya temizlenmez; bir tanım için aynı anda yalnızca bir aktif alarm olur.
 - Kalitesi `Bad` / `Uncertain` olan değerler soluk ve `?` işaretiyle gösterilir.
-- Renk paleti ve yazı tipleri yalnızca `HmiTheme` sınıfından alınır; formlarda ve kontrollerde sabit renk kodu yazılmaz.
+- Renk paleti, yazı tipleri, boşluklar ve köşe yarıçapı yalnızca `HmiTheme` sınıfından alınır; formlarda ve
+  kontrollerde sabit renk kodu ya da ölçü yazılmaz.
+- Görsel dil kart tabanlıdır: içeriğini kendisi çizen kontroller `CardControl`'den türer, başka kontrolleri
+  gruplayan alanlar `CardPanel` kullanır. Kart içinde kart kullanılmaz (iç kontrolde `ShowCard = false`).
+  Düğmeler `HmiButton`; ortak çizimler (kart, ilerleme çubuğu, makine durum simgesi) `HmiDrawing` içindedir.
 - Sayılar `ValueFormatter` ile Türkçe biçimde gösterilir (ondalık ayırıcı virgül).
 - Sınır dışı ama alarm olmayan değerler `HmiTheme.Abnormal` (mor) ile; alarmlar öncelik rengi **ve** şekliyle
   (Yüksek: kare "1", Orta: üçgen "2", Düşük: ters üçgen "3") gösterilir.

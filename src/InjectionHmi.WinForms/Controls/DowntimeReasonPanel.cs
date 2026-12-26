@@ -6,9 +6,9 @@ namespace InjectionHmi.WinForms.Controls;
 
 /// <summary>
 /// Duruş sebebi girişi: sebep bekleyen duruşu gösterir ve sebepleri büyük düğmelerle sunar.
-/// Sebebi girilmemiş duruş mor (anormal, alarm değil) vurgulanır.
+/// Sebebi girilmemiş duruşta başlık ve kart çerçevesi mor (anormal, alarm değil) olur.
 /// </summary>
-internal sealed class DowntimeReasonPanel : UserControl
+internal sealed class DowntimeReasonPanel : CardPanel
 {
     private const int ButtonColumns = 2;
     private const int TitleHeight = 34;
@@ -19,17 +19,13 @@ internal sealed class DowntimeReasonPanel : UserControl
     private readonly Label _targetLabel = new();
     private readonly Label _messageLabel = new();
     private readonly TableLayoutPanel _buttonGrid = new();
-    private readonly List<StationButton> _reasonButtons = [];
+    private readonly List<HmiButton> _reasonButtons = [];
 
     private DowntimeSummary? _target;
     private bool _isBusy;
 
     public DowntimeReasonPanel()
     {
-        BackColor = HmiTheme.Surface;
-        Padding = new Padding(10);
-        BorderStyle = BorderStyle.FixedSingle;
-
         ConfigureLabel(_titleLabel, HmiTheme.StationTitleFont, TitleHeight);
         ConfigureLabel(_targetLabel, HmiTheme.StationTextFont, TargetHeight);
         ConfigureLabel(_messageLabel, HmiTheme.CaptionBoldFont, MessageHeight);
@@ -68,7 +64,7 @@ internal sealed class DowntimeReasonPanel : UserControl
         _buttonGrid.Controls.Clear();
         _buttonGrid.RowStyles.Clear();
 
-        foreach (StationButton oldButton in _reasonButtons)
+        foreach (HmiButton oldButton in _reasonButtons)
         {
             oldButton.Dispose();
         }
@@ -85,7 +81,7 @@ internal sealed class DowntimeReasonPanel : UserControl
 
         foreach (DowntimeReasonSummary reason in reasons)
         {
-            var button = new StationButton
+            var button = new HmiButton
             {
                 Text = UiText.DescribeDowntimeReason(reason.Name, reason.IsPlanned),
                 Tag = reason.Id,
@@ -109,6 +105,9 @@ internal sealed class DowntimeReasonPanel : UserControl
         bool needsReason = target is { HasReason: false };
 
         _titleLabel.ForeColor = needsReason ? HmiTheme.Abnormal : HmiTheme.TextPrimary;
+        BorderColor = needsReason ? HmiTheme.Abnormal : HmiTheme.Border;
+        BorderWidth = needsReason ? 2F : 1F;
+        Invalidate();
         _titleLabel.Text = target switch
         {
             null => UiText.NoDowntimeWaiting,
@@ -169,7 +168,7 @@ internal sealed class DowntimeReasonPanel : UserControl
     {
         bool isEnabled = _target is not null && !_isBusy;
 
-        foreach (StationButton button in _reasonButtons)
+        foreach (HmiButton button in _reasonButtons)
         {
             button.Enabled = isEnabled;
         }

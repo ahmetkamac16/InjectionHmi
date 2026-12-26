@@ -11,14 +11,15 @@ namespace InjectionHmi.WinForms.Controls;
 /// </summary>
 internal sealed class AlarmListPanel : UserControl
 {
-    private const int ToolbarHeight = 40;
-    private const int ButtonWidth = 170;
+    private const int ToolbarHeight = 44;
+    private const int ButtonWidth = 190;
     private const int ToolbarPadding = 6;
+    private const int HeaderTextPadding = 6;
 
     private readonly AlarmAcknowledgementPresenter _presenter;
     private readonly ListView _listView = new DoubleBufferedListView();
-    private readonly Button _acknowledgeSelectedButton = new();
-    private readonly Button _acknowledgeAllButton = new();
+    private readonly HmiButton _acknowledgeSelectedButton = HmiButton.CreateCompact(UiText.AcknowledgeSelected, ButtonWidth);
+    private readonly HmiButton _acknowledgeAllButton = HmiButton.CreateCompact(UiText.AcknowledgeAll, ButtonWidth);
     private readonly Label _resultLabel = new();
     private IReadOnlyList<AlarmSnapshot> _alarms = [];
     private bool _isAcknowledging;
@@ -52,10 +53,14 @@ internal sealed class AlarmListPanel : UserControl
         _listView.BeginUpdate();
         _listView.Items.Clear();
 
-        foreach (AlarmSnapshot alarm in orderedAlarms)
+        for (int index = 0; index < orderedAlarms.Count; index++)
         {
+            AlarmSnapshot alarm = orderedAlarms[index];
             ListViewItem item = CreateItem(alarm, snapshot);
             item.Selected = selectedIds.Contains(alarm.EventId);
+
+            // Satırlar dönüşümlü gri tonla ayrılır; renk alarm simgesine ayrılmıştır.
+            item.BackColor = index % 2 == 1 ? HmiTheme.SurfaceAlternate : HmiTheme.Surface;
             _listView.Items.Add(item);
         }
 
@@ -73,6 +78,13 @@ internal sealed class AlarmListPanel : UserControl
         _listView.ForeColor = HmiTheme.TextPrimary;
         _listView.Font = HmiTheme.CaptionFont;
         _listView.SmallImageList = AlarmIndicatorImages.Create();
+        _listView.BorderStyle = BorderStyle.None;
+
+        // Başlıklar tema ile çizilir; satırlar varsayılan çizimle (dönüşümlü zeminle) kalır.
+        _listView.OwnerDraw = true;
+        _listView.DrawColumnHeader += (_, e) => DrawColumnHeader(e);
+        _listView.DrawItem += (_, e) => e.DrawDefault = true;
+        _listView.DrawSubItem += (_, e) => e.DrawDefault = true;
 
         _listView.Columns.Add(UiText.AlarmColumnPriority, 70);
         _listView.Columns.Add(UiText.AlarmColumnTime, 75);
@@ -93,22 +105,19 @@ internal sealed class AlarmListPanel : UserControl
         {
             Dock = DockStyle.Top,
             Height = ToolbarHeight,
-            Padding = new Padding(ToolbarPadding),
+            Padding = new Padding(0, ToolbarPadding, 0, ToolbarPadding),
             BackColor = HmiTheme.Surface,
         };
 
-        _acknowledgeSelectedButton.Text = UiText.AcknowledgeSelected;
-        _acknowledgeSelectedButton.Width = ButtonWidth;
         _acknowledgeSelectedButton.Click += async (_, _) => await AcknowledgeAsync(GetSelectedAlarmIds());
 
-        _acknowledgeAllButton.Text = UiText.AcknowledgeAll;
-        _acknowledgeAllButton.Width = ButtonWidth;
         _acknowledgeAllButton.Click += async (_, _) => await AcknowledgeAsync(
             _alarms.Where(alarm => alarm.IsUnacknowledged).Select(alarm => alarm.EventId).ToArray());
 
         _resultLabel.AutoSize = true;
         _resultLabel.ForeColor = HmiTheme.TextSecondary;
-        _resultLabel.Padding = new Padding(ToolbarPadding, ToolbarPadding, 0, 0);
+        _resultLabel.Font = HmiTheme.CaptionFont;
+        _resultLabel.Padding = new Padding(ToolbarPadding, ToolbarPadding + 2, 0, 0);
 
         toolbar.Controls.Add(_acknowledgeSelectedButton);
         toolbar.Controls.Add(_acknowledgeAllButton);
@@ -157,6 +166,28 @@ internal sealed class AlarmListPanel : UserControl
 
         _acknowledgeSelectedButton.Enabled = !_isAcknowledging && hasUnacknowledgedSelection;
         _acknowledgeAllButton.Enabled = !_isAcknowledging && _alarms.Any(alarm => alarm.IsUnacknowledged);
+    }
+
+    private static void DrawColumnHeader(DrawListViewColumnHeaderEventArgs e)
+    {
+        using (var backgroundBrush = new SolidBrush(HmiTheme.SurfaceAlternate))
+        {
+            e.Graphics.FillRectangle(backgroundBrush, e.Bounds);
+        }
+
+        using (var linePen = new Pen(HmiTheme.Border))
+        {
+            e.Graphics.DrawLine(linePen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+        }
+
+        Rectangle textBounds = Rectangle.Inflate(e.Bounds, -HeaderTextPadding, 0);
+        TextRenderer.DrawText(
+            e.Graphics,
+            e.Header?.Text,
+            HmiTheme.CaptionBoldFont,
+            textBounds,
+            HmiTheme.TextSecondary,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
     }
 
     private static ListViewItem CreateItem(AlarmSnapshot alarm, HmiSnapshot snapshot)
