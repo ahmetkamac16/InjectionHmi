@@ -249,6 +249,10 @@ internal static class UiText
 
     public static string GoodOfPlanned(string good, string planned) => $"{good} / {planned}";
 
+    public static string TileWorkOrder(string orderNumber, string productName) => $"{orderNumber} · {productName}";
+
+    public static string HeaderState(string state, string since) => $"{state}  ·  {since}";
+
     public static string StationOrderDetails(string scrap, string remaining, string estimatedFinish) =>
         $"Hurda {scrap}  ·  Kalan {remaining}  ·  Tahmini bitiş {estimatedFinish}";
 

@@ -14,6 +14,8 @@ namespace InjectionHmi.WinForms.Shell;
 /// </summary>
 internal partial class MainForm : Form
 {
+    private const int StatusDotSize = 12;
+
     private readonly IHmiStateStore _stateStore;
     private readonly ISimulationControl _simulationControl;
     private readonly OverviewScreen _overviewScreen;
@@ -31,6 +33,11 @@ internal partial class MainForm : Form
     private readonly ToolStripStatusLabel _simulationLabel = new();
     private readonly ToolStripStatusLabel _tagCountLabel = new();
     private readonly ToolStripStatusLabel _alarmCountLabel = new();
+
+    // Bağlantı noktası: bağlıyken gri, bağlanırken soluk, kopukken mor (anormal).
+    private readonly Bitmap _connectedDot = HmiDrawing.CreateStatusDot(HmiTheme.TextSecondary, StatusDotSize);
+    private readonly Bitmap _connectingDot = HmiDrawing.CreateStatusDot(HmiTheme.TextMuted, StatusDotSize);
+    private readonly Bitmap _disconnectedDot = HmiDrawing.CreateStatusDot(HmiTheme.Abnormal, StatusDotSize);
 
     private ScreenKind _currentScreen = ScreenKind.Overview;
 
@@ -60,6 +67,15 @@ internal partial class MainForm : Form
         Text = UiText.MainWindowTitle;
         BackColor = HmiTheme.Background;
 
+        // Menü ve durum çubuğu Windows'un mavi vurguları yerine tema grileriyle çizilir.
+        ToolStripManager.Renderer = new ToolStripProfessionalRenderer(new HmiToolStripColors()) { RoundedEdges = false };
+        _menuStrip.BackColor = HmiTheme.Surface;
+        _menuStrip.Font = HmiTheme.BannerFont;
+        _menuStrip.Padding = new Padding(HmiTheme.SpacingSmall, 2, 0, 2);
+        _statusStrip.BackColor = HmiTheme.Surface;
+        _statusStrip.Font = HmiTheme.CaptionFont;
+        _statusStrip.SizingGrip = false;
+
         // Dock sırası: önce eklenen en içte yerleşir. Ekran alanı → gezinme → alarm bandı → menü
         // sırasıyla eklenince yukarıdan aşağı menü, alarm bandı, gezinme ve ekran alanı olur.
         _screenHost.BackColor = HmiTheme.Background;
@@ -83,6 +99,9 @@ internal partial class MainForm : Form
         _stateStore.SnapshotChanged -= OnSnapshotChanged;
         _machineDetailScreen.StopRefreshing();
         _operatorStationScreen.StopRefreshing();
+        _connectedDot.Dispose();
+        _connectingDot.Dispose();
+        _disconnectedDot.Dispose();
         base.OnFormClosed(e);
     }
 
@@ -204,6 +223,12 @@ internal partial class MainForm : Form
     private void ShowStatusBar(HmiSnapshot snapshot)
     {
         _connectionLabel.Text = UiText.DescribeConnection(snapshot.Connection);
+        _connectionLabel.Image = snapshot.Connection switch
+        {
+            ConnectionStatus.Connected => _connectedDot,
+            ConnectionStatus.Disconnected => _disconnectedDot,
+            _ => _connectingDot,
+        };
 
         _lastSynchronizedLabel.Text = snapshot.LastSynchronizedAt is null
             ? UiText.NotSynchronizedYet

@@ -1,3 +1,4 @@
+using System.Drawing.Drawing2D;
 using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.WinForms.Localization;
@@ -7,13 +8,14 @@ namespace InjectionHmi.WinForms.Controls;
 
 /// <summary>
 /// Operatör istasyonunun üst şeridi: makine, durum, vardiya, operatör ve saat.
-/// Makine durumu renkle değil yazıyla verilir; duran makinede sebep bekleniyorsa mor işaret çıkar.
+/// Makine durumu renkle değil simge ve yazıyla verilir; duran makinede sebep bekleniyorsa mor işaret çıkar.
 /// </summary>
-internal sealed class StationHeader : Control
+internal sealed class StationHeader : CardControl
 {
-    public const int HeaderHeight = 72;
+    public const int HeaderHeight = 80;
 
-    private const int InnerPadding = 12;
+    private const int InnerPadding = 14;
+    private const int StateIconSize = 22;
     private const int StateBoxWidth = 220;
     private const int RightBlockWidth = 360;
 
@@ -25,14 +27,6 @@ internal sealed class StationHeader : Control
 
     public StationHeader()
     {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint
-            | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.UserPaint
-            | ControlStyles.ResizeRedraw,
-            true);
-
-        BackColor = HmiTheme.Surface;
         Height = HeaderHeight;
     }
 
@@ -56,7 +50,7 @@ internal sealed class StationHeader : Control
         base.OnPaint(e);
 
         Graphics graphics = e.Graphics;
-        int contentHeight = Height - (2 * InnerPadding);
+        int contentHeight = Height - (2 * InnerPadding) - HmiTheme.ShadowOffset;
         int halfHeight = contentHeight / 2;
 
         var titleBounds = new Rectangle(InnerPadding, InnerPadding, Width - StateBoxWidth - RightBlockWidth - (4 * InnerPadding), contentHeight);
@@ -65,12 +59,9 @@ internal sealed class StationHeader : Control
 
         DrawState(graphics, new Rectangle(titleBounds.Right + InnerPadding, InnerPadding, StateBoxWidth, contentHeight));
 
-        var rightBounds = new Rectangle(Width - RightBlockWidth - InnerPadding, InnerPadding, RightBlockWidth, contentHeight);
+        var rightBounds = new Rectangle(Width - RightBlockWidth - InnerPadding - HmiTheme.ShadowOffset, InnerPadding, RightBlockWidth, contentHeight);
         DrawText(graphics, ValueFormatter.FormatShortLocalTime(_nowUtc), HmiTheme.StationTitleFont, rightBounds with { Height = halfHeight + 6 }, HmiTheme.TextPrimary, TextFormatFlags.Right);
         DrawText(graphics, UiText.StationShiftAndOperator(_shift, _operatorName), HmiTheme.CaptionFont, rightBounds with { Y = rightBounds.Y + halfHeight + 4, Height = halfHeight - 4 }, HmiTheme.TextSecondary, TextFormatFlags.Right);
-
-        using var borderPen = new Pen(HmiTheme.Border);
-        graphics.DrawLine(borderPen, 0, Height - 1, Width, Height - 1);
     }
 
     private void DrawState(Graphics graphics, Rectangle bounds)
@@ -78,9 +69,15 @@ internal sealed class StationHeader : Control
         MachineState state = _machine?.State ?? MachineState.Unknown;
         Color borderColor = _isWaitingForReason ? HmiTheme.Abnormal : HmiTheme.Border;
 
+        using (GraphicsPath path = HmiDrawing.CreateRoundedRectangle(bounds, HmiTheme.CornerRadius))
+        using (var fillBrush = new SolidBrush(HmiTheme.SurfaceAlternate))
         using (var borderPen = new Pen(borderColor, _isWaitingForReason ? 3 : 1))
         {
-            graphics.DrawRectangle(borderPen, bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
+            SmoothingMode previousMode = graphics.SmoothingMode;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.FillPath(fillBrush, path);
+            graphics.DrawPath(borderPen, path);
+            graphics.SmoothingMode = previousMode;
         }
 
         string since = _machine is null
@@ -88,7 +85,12 @@ internal sealed class StationHeader : Control
             : UiText.StateSince(ValueFormatter.FormatShortLocalTime(_machine.StateChangedAt));
 
         int halfHeight = bounds.Height / 2;
-        DrawText(graphics, UiText.DescribeMachineState(state), HmiTheme.StationTitleFont, bounds with { Height = halfHeight + 6 }, HmiTheme.TextPrimary, TextFormatFlags.HorizontalCenter);
+        string stateText = UiText.DescribeMachineState(state);
+        Size stateSize = TextRenderer.MeasureText(graphics, stateText, HmiTheme.StationTitleFont);
+        int stateLeft = bounds.Left + ((bounds.Width - stateSize.Width - StateIconSize - HmiTheme.SpacingSmall) / 2);
+        var iconBounds = new Rectangle(stateLeft, bounds.Top + ((halfHeight + 6 - StateIconSize) / 2), StateIconSize, StateIconSize);
+        HmiDrawing.DrawStateIcon(graphics, state, iconBounds, HmiTheme.TextPrimary);
+        DrawText(graphics, stateText, HmiTheme.StationTitleFont, new Rectangle(iconBounds.Right + HmiTheme.SpacingSmall, bounds.Top, stateSize.Width + 4, halfHeight + 6), HmiTheme.TextPrimary, TextFormatFlags.Left);
         DrawText(
             graphics,
             _isWaitingForReason ? UiText.ReasonRequiredShort : since,

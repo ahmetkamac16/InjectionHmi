@@ -6,9 +6,9 @@ namespace InjectionHmi.WinForms.Controls;
 /// Operatör istasyonunda tek bir büyük değer: başlık, değer ve altında kısa açıklama.
 /// Anormal değer (örn. çevrim süresi idealin çok üstünde) mor gösterilir.
 /// </summary>
-internal sealed class StationValueTile : Control
+internal sealed class StationValueTile : CardControl
 {
-    private const int InnerPadding = 10;
+    private const int InnerPadding = 12;
     private const int CaptionHeight = 20;
     private const int DetailHeight = 20;
 
@@ -19,14 +19,6 @@ internal sealed class StationValueTile : Control
 
     public StationValueTile()
     {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint
-            | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.UserPaint
-            | ControlStyles.ResizeRedraw,
-            true);
-
-        BackColor = HmiTheme.Surface;
     }
 
     public void ShowValue(string caption, string value, string detail, bool isAbnormal = false)
@@ -38,20 +30,21 @@ internal sealed class StationValueTile : Control
         Invalidate();
     }
 
+    protected override Color CardBorderColor => _isAbnormal ? HmiTheme.Abnormal : HmiTheme.Border;
+
+    protected override float CardBorderWidth => _isAbnormal ? 2F : 1F;
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
 
         Graphics graphics = e.Graphics;
-        int width = Width - (2 * InnerPadding);
-        int valueHeight = Math.Max(0, Height - (2 * InnerPadding) - CaptionHeight - DetailHeight);
+        int width = Width - (2 * InnerPadding) - HmiTheme.ShadowOffset;
+        int valueHeight = Math.Max(0, Height - (2 * InnerPadding) - HmiTheme.ShadowOffset - CaptionHeight - DetailHeight);
 
         DrawText(graphics, _caption, HmiTheme.CaptionBoldFont, new Rectangle(InnerPadding, InnerPadding, width, CaptionHeight), HmiTheme.TextSecondary);
         DrawText(graphics, _value, HmiTheme.StationValueFont, new Rectangle(InnerPadding, InnerPadding + CaptionHeight, width, valueHeight), _isAbnormal ? HmiTheme.Abnormal : HmiTheme.TextPrimary);
         DrawText(graphics, _detail, HmiTheme.CaptionFont, new Rectangle(InnerPadding, InnerPadding + CaptionHeight + valueHeight, width, DetailHeight), HmiTheme.TextSecondary);
-
-        using var borderPen = new Pen(_isAbnormal ? HmiTheme.Abnormal : HmiTheme.Border, _isAbnormal ? 2 : 1);
-        graphics.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
     }
 
     private static void DrawText(Graphics graphics, string text, Font font, Rectangle bounds, Color color)

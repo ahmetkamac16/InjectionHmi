@@ -19,13 +19,12 @@ internal sealed class OperatorStationScreen : UserControl, IHmiScreen
 {
     // Çevrim süresi idealin bu oranından fazlaysa değer anormal (mor) gösterilir.
     private const double SlowCycleRatio = 1.1;
-    private const int ValueTileRowHeight = 128;
-    private const int WorkOrderRowHeight = 250;
-    private const int SectionTitleHeight = 28;
-    private const int GapSize = 8;
+    private const int ValueTileRowHeight = 136;
+    private const int WorkOrderRowHeight = 262;
+    private const int GapSize = HmiTheme.Spacing;
 
     private readonly OperatorStationPresenter _presenter;
-    private readonly StationHeader _header = new() { Dock = DockStyle.Top };
+    private readonly StationHeader _header = new() { Dock = DockStyle.Fill };
     private readonly StationWorkOrderPanel _workOrderPanel = new() { Dock = DockStyle.Fill };
     private readonly StationValueTile _cycleTimeTile = new() { Dock = DockStyle.Fill };
     private readonly StationValueTile _oeeTile = new() { Dock = DockStyle.Fill };
@@ -52,7 +51,7 @@ internal sealed class OperatorStationScreen : UserControl, IHmiScreen
 
         // Dock sırası: gövde (Fill) önce, başlık şeridi en son eklenir ki en üstte olsun.
         Controls.Add(CreateBody());
-        Controls.Add(_header);
+        Controls.Add(CreateHeader());
 
         _reasonPanel.ReasonSelected += async (_, e) => await AssignReasonAsync(e.DowntimeEventId, e.ReasonId);
         _scrapPanel.ScrapRequested += async (_, e) => await RecordScrapAsync(e);
@@ -113,6 +112,20 @@ internal sealed class OperatorStationScreen : UserControl, IHmiScreen
         base.Dispose(disposing);
     }
 
+    private Panel CreateHeader()
+    {
+        var header = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = StationHeader.HeaderHeight + GapSize,
+            Padding = new Padding(GapSize, GapSize, GapSize, 0),
+            BackColor = HmiTheme.Background,
+        };
+
+        header.Controls.Add(_header);
+        return header;
+    }
+
     private TableLayoutPanel CreateBody()
     {
         var body = new TableLayoutPanel
@@ -120,7 +133,7 @@ internal sealed class OperatorStationScreen : UserControl, IHmiScreen
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            Padding = new Padding(GapSize),
+            Padding = new Padding(GapSize / 2),
             BackColor = HmiTheme.Background,
         };
 
@@ -135,35 +148,24 @@ internal sealed class OperatorStationScreen : UserControl, IHmiScreen
 
     private TableLayoutPanel CreateLeftColumn()
     {
-        var column = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0, 0, GapSize / 2, 0) };
+        var column = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = Padding.Empty };
         column.RowStyles.Add(new RowStyle(SizeType.Absolute, WorkOrderRowHeight));
         column.RowStyles.Add(new RowStyle(SizeType.Absolute, ValueTileRowHeight));
         column.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        var tiles = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = new Padding(0, GapSize, 0, GapSize) };
+        var tiles = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = Padding.Empty };
 
         foreach (StationValueTile tile in new[] { _cycleTimeTile, _oeeTile, _goodTile, _scrapTile })
         {
             tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            tile.Margin = new Padding(0, 0, GapSize, 0);
+            tile.Margin = new Padding(GapSize / 2);
             tiles.Controls.Add(tile);
         }
 
-        var alarmSection = new Panel { Dock = DockStyle.Fill, BackColor = HmiTheme.Surface, Margin = Padding.Empty };
-        var alarmTitle = new Label
-        {
-            Text = UiText.MachineAlarmsTitle,
-            Font = HmiTheme.TitleFont,
-            ForeColor = HmiTheme.TextPrimary,
-            Dock = DockStyle.Top,
-            Height = SectionTitleHeight,
-            TextAlign = ContentAlignment.MiddleLeft,
-        };
-
+        var alarmSection = new CardPanel { Dock = DockStyle.Fill, Title = UiText.MachineAlarmsTitle, Margin = new Padding(GapSize / 2) };
         alarmSection.Controls.Add(_alarmListPanel);
-        alarmSection.Controls.Add(alarmTitle);
 
-        _workOrderPanel.Margin = Padding.Empty;
+        _workOrderPanel.Margin = new Padding(GapSize / 2);
         column.Controls.Add(_workOrderPanel, 0, 0);
         column.Controls.Add(tiles, 0, 1);
         column.Controls.Add(alarmSection, 0, 2);
@@ -174,12 +176,12 @@ internal sealed class OperatorStationScreen : UserControl, IHmiScreen
 
     private TableLayoutPanel CreateRightColumn()
     {
-        var column = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(GapSize / 2, 0, 0, 0) };
+        var column = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
         column.RowStyles.Add(new RowStyle(SizeType.Percent, 56F));
         column.RowStyles.Add(new RowStyle(SizeType.Percent, 44F));
 
-        _reasonPanel.Margin = new Padding(0, 0, 0, GapSize);
-        _scrapPanel.Margin = Padding.Empty;
+        _reasonPanel.Margin = new Padding(GapSize / 2);
+        _scrapPanel.Margin = new Padding(GapSize / 2);
         column.Controls.Add(_reasonPanel, 0, 0);
         column.Controls.Add(_scrapPanel, 0, 1);
         return column;

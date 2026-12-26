@@ -12,10 +12,10 @@ namespace InjectionHmi.WinForms.Screens;
 /// </summary>
 internal sealed class AlarmSummaryScreen : UserControl, IHmiScreen
 {
-    private const int ContentPadding = 12;
-    private const int TitleHeight = 36;
+    private const int ContentPadding = HmiTheme.Spacing;
 
     private readonly AlarmListPanel _alarmListPanel;
+    private readonly CardPanel _card = new() { Dock = DockStyle.Fill, Title = UiText.AlarmSummaryTitle };
 
     public AlarmSummaryScreen(AlarmAcknowledgementPresenter alarmPresenter)
     {
@@ -26,18 +26,8 @@ internal sealed class AlarmSummaryScreen : UserControl, IHmiScreen
 
         _alarmListPanel = new AlarmListPanel(alarmPresenter) { Dock = DockStyle.Fill };
 
-        var title = new Label
-        {
-            Text = UiText.AlarmSummaryTitle,
-            Dock = DockStyle.Top,
-            Height = TitleHeight,
-            Font = HmiTheme.TitleFont,
-            ForeColor = HmiTheme.TextPrimary,
-            TextAlign = ContentAlignment.MiddleLeft,
-        };
-
-        Controls.Add(_alarmListPanel);
-        Controls.Add(title);
+        _card.Controls.Add(_alarmListPanel);
+        Controls.Add(_card);
     }
 
     [Browsable(false)]
@@ -48,5 +38,13 @@ internal sealed class AlarmSummaryScreen : UserControl, IHmiScreen
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         _alarmListPanel.ShowAlarms(snapshot.Alarms, snapshot);
+
+        string detail = UiText.ActiveAlarmCount(snapshot.ActiveAlarmCount);
+
+        if (_card.TitleDetail != detail)
+        {
+            _card.TitleDetail = detail;
+            _card.Invalidate();
+        }
     }
 }

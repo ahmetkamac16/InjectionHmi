@@ -7,9 +7,9 @@ namespace InjectionHmi.WinForms.Controls;
 /// <summary>
 /// Operatör istasyonunda aktif iş emri: büyük puntoyla iyi / plan adedi ve ilerleme.
 /// </summary>
-internal sealed class StationWorkOrderPanel : Control
+internal sealed class StationWorkOrderPanel : CardControl
 {
-    private const int InnerPadding = 14;
+    private const int InnerPadding = 16;
     private const int TitleHeight = 30;
     private const int LineHeight = 24;
     private const int ValueHeight = 52;
@@ -22,14 +22,6 @@ internal sealed class StationWorkOrderPanel : Control
 
     public StationWorkOrderPanel()
     {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint
-            | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.UserPaint
-            | ControlStyles.ResizeRedraw,
-            true);
-
-        BackColor = HmiTheme.Surface;
     }
 
     public void ShowLoading()
@@ -57,13 +49,8 @@ internal sealed class StationWorkOrderPanel : Control
 
         Graphics graphics = e.Graphics;
         int left = InnerPadding;
-        int width = Width - (2 * InnerPadding);
+        int width = Width - (2 * InnerPadding) - HmiTheme.ShadowOffset;
         int top = InnerPadding;
-
-        using (var borderPen = new Pen(HmiTheme.Border))
-        {
-            graphics.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
-        }
 
         if (_activeOrder is not { } order)
         {
@@ -87,15 +74,7 @@ internal sealed class StationWorkOrderPanel : Control
 
         var bar = new Rectangle(left, top, width, BarHeight);
 
-        using (var trackBrush = new SolidBrush(HmiTheme.GaugeTrack))
-        {
-            graphics.FillRectangle(trackBrush, bar);
-        }
-
-        using (var fillBrush = new SolidBrush(HmiTheme.GaugeTarget))
-        {
-            graphics.FillRectangle(fillBrush, bar with { Width = (int)(bar.Width * order.Progress) });
-        }
+        HmiDrawing.DrawProgressBar(graphics, bar, order.Progress);
 
         top += BarHeight + 10;
 

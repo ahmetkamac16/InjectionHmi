@@ -7,7 +7,9 @@ namespace InjectionHmi.WinForms.Theme;
 /// </summary>
 internal static class AlarmIndicatorImages
 {
-    private const int ImageSize = 18;
+    // Görüntü yüksekliği liste satır yüksekliğini de belirler: simge ortalanır, satır ferah olur.
+    private const int ImageSize = 26;
+    private const int IndicatorSize = 18;
 
     public static ImageList Create()
     {
@@ -37,7 +39,8 @@ internal static class AlarmIndicatorImages
 
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.Clear(Color.Transparent);
-        AlarmIndicatorRenderer.Draw(graphics, new Rectangle(0, 0, ImageSize, ImageSize), priority, isUnacknowledged);
+        int offset = (ImageSize - IndicatorSize) / 2;
+        AlarmIndicatorRenderer.Draw(graphics, new Rectangle(offset, offset, IndicatorSize, IndicatorSize), priority, isUnacknowledged);
 
         return bitmap;
     }

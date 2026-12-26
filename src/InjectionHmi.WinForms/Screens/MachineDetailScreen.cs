@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using InjectionHmi.Core.Kpi;
-using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
 using InjectionHmi.Core.WorkOrders;
@@ -18,14 +17,12 @@ namespace InjectionHmi.WinForms.Screens;
 /// </summary>
 internal sealed class MachineDetailScreen : UserControl, IHmiScreen
 {
-    private const int HeaderHeight = 44;
-    private const int GaugeColumnWidth = 340;
-    private const int RowHeight = 96;
-    private const int ContentPadding = 12;
-    private const int SectionTitleHeight = 28;
+    private const int GaugeColumnWidth = 320;
+    private const int RowHeight = 116;
+    private const int ContentPadding = HmiTheme.Spacing;
     private const int TrendRefreshIntervalMilliseconds = 10_000;
-    private const int ShiftButtonHeight = 30;
     private const int ShiftButtonWidth = 150;
+    private const int ShiftButtonRowHeight = HmiButton.CompactHeight + HmiTheme.SpacingSmall;
 
     // Detay ekranında gösterilen proses değerleri (sırasıyla).
     private static readonly string[] _processTagNames =
@@ -40,14 +37,14 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
     ];
 
     private readonly MachineDetailPresenter _presenter;
-    private readonly Label _headerLabel = new();
-    private readonly KpiPanel _kpiPanel = new() { Dock = DockStyle.Bottom };
-    private readonly Button _previousShiftButton = new();
-    private readonly Button _currentShiftButton = new();
+    private readonly MachineHeaderCard _headerCard = new() { Dock = DockStyle.Fill };
+    private readonly KpiPanel _kpiPanel = new() { Dock = DockStyle.Fill, ShowCard = false };
+    private readonly HmiButton _previousShiftButton = HmiButton.CreateCompact(UiText.PreviousShiftButton, ShiftButtonWidth);
+    private readonly HmiButton _currentShiftButton = HmiButton.CreateCompact(UiText.CurrentShiftButton, ShiftButtonWidth);
     private readonly ShiftKpiPresenter _kpiPresenter;
     private readonly ProductionStatusPresenter _productionPresenter;
-    private readonly WorkOrderPanel _workOrderPanel = new() { Dock = DockStyle.Top };
-    private readonly DowntimeListPanel _downtimeListPanel = new() { Dock = DockStyle.Bottom };
+    private readonly WorkOrderPanel _workOrderPanel = new() { Dock = DockStyle.Fill };
+    private readonly DowntimeListPanel _downtimeListPanel = new() { Dock = DockStyle.Fill };
     private readonly ContextGauge[] _gauges;
     private readonly TrendChart[] _trendCharts;
     private readonly AlarmListPanel _alarmListPanel;
@@ -76,7 +73,7 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         _productionPresenter = productionPresenter;
 
         BackColor = HmiTheme.Background;
-        _gauges = _processTagNames.Select(_ => new ContextGauge { Dock = DockStyle.Fill }).ToArray();
+        _gauges = _processTagNames.Select(_ => new ContextGauge { Dock = DockStyle.Fill, ShowCard = false }).ToArray();
         _trendCharts = _processTagNames.Select(_ => new TrendChart { Dock = DockStyle.Fill }).ToArray();
         _alarmListPanel = new AlarmListPanel(alarmPresenter) { Dock = DockStyle.Fill };
 
@@ -168,14 +165,16 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
 
     private Control CreateHeader()
     {
-        _headerLabel.Dock = DockStyle.Top;
-        _headerLabel.Height = HeaderHeight;
-        _headerLabel.Font = HmiTheme.TitleFont;
-        _headerLabel.ForeColor = HmiTheme.TextPrimary;
-        _headerLabel.BackColor = HmiTheme.Background;
-        _headerLabel.Padding = new Padding(ContentPadding, 0, 0, 0);
-        _headerLabel.TextAlign = ContentAlignment.MiddleLeft;
-        return _headerLabel;
+        var header = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = MachineHeaderCard.CardHeight + ContentPadding,
+            Padding = new Padding(ContentPadding, ContentPadding, ContentPadding, 0),
+            BackColor = HmiTheme.Background,
+        };
+
+        header.Controls.Add(_headerCard);
+        return header;
     }
 
     private Control CreateBody()
@@ -185,7 +184,7 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            Padding = new Padding(ContentPadding),
+            Padding = new Padding(ContentPadding / 2),
             BackColor = HmiTheme.Background,
         };
 
@@ -194,11 +193,12 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         body.Controls.Add(CreateProcessSection(), 0, 0);
-        body.Controls.Add(CreateAlarmSection(), 1, 0);
+        body.Controls.Add(CreateSideSection(), 1, 0);
 
         return body;
     }
 
+    /// <summary>Her proses değeri için bir kart: solda bağlamlı gösterge, sağda trend.</summary>
     private Control CreateProcessSection()
     {
         var scrollPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = HmiTheme.Background };
@@ -206,50 +206,71 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         var grid = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            ColumnCount = 2,
+            ColumnCount = 1,
             RowCount = _processTagNames.Length,
             Height = _processTagNames.Length * RowHeight,
             BackColor = HmiTheme.Background,
         };
 
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, GaugeColumnWidth));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         for (int index = 0; index < _processTagNames.Length; index++)
         {
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, RowHeight));
-            grid.Controls.Add(_gauges[index], 0, index);
-            grid.Controls.Add(_trendCharts[index], 1, index);
+
+            var row = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, GaugeColumnWidth));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            row.Controls.Add(_gauges[index], 0, 0);
+            row.Controls.Add(_trendCharts[index], 1, 0);
+
+            var card = new CardPanel { Dock = DockStyle.Fill, Margin = new Padding(ContentPadding / 2) };
+            card.Controls.Add(row);
+            grid.Controls.Add(card, 0, index);
         }
 
         scrollPanel.Controls.Add(grid);
         return scrollPanel;
     }
 
-    private Control CreateAlarmSection()
+    /// <summary>
+    /// Sağ sütun, yukarıdan aşağı ayrı kartlar: aktif iş emri, makine alarmları (kalan alan),
+    /// son duruşlar ve vardiya OEE'si (vardiya düğmeleriyle).
+    /// </summary>
+    private Control CreateSideSection()
     {
-        var section = new Panel { Dock = DockStyle.Fill, BackColor = HmiTheme.Surface, Padding = new Padding(1) };
-
-        var title = new Label
+        var column = new TableLayoutPanel
         {
-            Text = UiText.MachineAlarmsTitle,
-            Dock = DockStyle.Top,
-            Height = SectionTitleHeight,
-            Font = HmiTheme.CaptionBoldFont,
-            ForeColor = HmiTheme.TextPrimary,
-            Padding = new Padding(ContentPadding / 2, 0, 0, 0),
-            TextAlign = ContentAlignment.MiddleLeft,
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            Margin = Padding.Empty,
+            BackColor = HmiTheme.Background,
         };
 
-        // Dock sırası: sonra eklenen dışta yerleşir. Yukarıdan aşağı: iş emri, alarm başlığı,
-        // alarm listesi (kalan alan), son duruşlar, vardiya OEE'si, vardiya düğmeleri.
-        section.Controls.Add(_alarmListPanel);
-        section.Controls.Add(_downtimeListPanel);
-        section.Controls.Add(_kpiPanel);
-        section.Controls.Add(CreateShiftButtons());
-        section.Controls.Add(title);
-        section.Controls.Add(_workOrderPanel);
-        return section;
+        int kpiCardHeight = KpiPanel.PanelHeight + ShiftButtonRowHeight + (2 * HmiTheme.Spacing) + HmiTheme.ShadowOffset;
+
+        column.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        column.RowStyles.Add(new RowStyle(SizeType.Absolute, WorkOrderPanel.PanelHeight + ContentPadding));
+        column.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        column.RowStyles.Add(new RowStyle(SizeType.Absolute, DowntimeListPanel.PanelHeight + ContentPadding));
+        column.RowStyles.Add(new RowStyle(SizeType.Absolute, kpiCardHeight + ContentPadding));
+
+        var alarmCard = new CardPanel { Dock = DockStyle.Fill, Title = UiText.MachineAlarmsTitle };
+        alarmCard.Controls.Add(_alarmListPanel);
+
+        var kpiCard = new CardPanel { Dock = DockStyle.Fill };
+        kpiCard.Controls.Add(_kpiPanel);
+        kpiCard.Controls.Add(CreateShiftButtons());
+
+        foreach (Control card in new Control[] { _workOrderPanel, alarmCard, _downtimeListPanel, kpiCard })
+        {
+            card.Margin = new Padding(ContentPadding / 2);
+            column.Controls.Add(card);
+        }
+
+        return column;
     }
 
     private FlowLayoutPanel CreateShiftButtons()
@@ -257,14 +278,13 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         var buttons = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = ShiftButtonHeight + 8,
+            Height = ShiftButtonRowHeight,
             FlowDirection = FlowDirection.LeftToRight,
-            Padding = new Padding(ContentPadding / 2, 4, 0, 0),
-            BackColor = HmiTheme.Surface,
+            Padding = new Padding(HmiTheme.SpacingSmall, 0, 0, 0),
         };
 
-        ConfigureShiftButton(_previousShiftButton, UiText.PreviousShiftButton, shiftOffset: -1);
-        ConfigureShiftButton(_currentShiftButton, UiText.CurrentShiftButton, shiftOffset: 0);
+        ConfigureShiftButton(_previousShiftButton, shiftOffset: -1);
+        ConfigureShiftButton(_currentShiftButton, shiftOffset: 0);
         buttons.Controls.Add(_previousShiftButton);
         buttons.Controls.Add(_currentShiftButton);
         UpdateShiftButtons();
@@ -272,12 +292,8 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         return buttons;
     }
 
-    private void ConfigureShiftButton(Button button, string text, int shiftOffset)
+    private void ConfigureShiftButton(HmiButton button, int shiftOffset)
     {
-        button.Text = text;
-        button.Size = new Size(ShiftButtonWidth, ShiftButtonHeight);
-        button.Font = HmiTheme.CaptionFont;
-        button.FlatStyle = FlatStyle.System;
         button.Click += async (_, _) =>
         {
             _kpiShiftOffset = shiftOffset;
@@ -293,11 +309,7 @@ internal sealed class MachineDetailScreen : UserControl, IHmiScreen
         _currentShiftButton.Enabled = _kpiShiftOffset != 0;
     }
 
-    private void ShowHeader(MachineSnapshot? machine)
-    {
-        _headerLabel.Text = machine is null ? UiText.NoValue : UiText.MachineDetailHeader(machine.Code, machine.Name, machine.State);
-        _headerLabel.ForeColor = machine?.State == MachineState.Fault ? HmiTheme.Abnormal : HmiTheme.TextPrimary;
-    }
+    private void ShowHeader(MachineSnapshot? machine) => _headerCard.ShowMachine(machine);
 
     private async Task ReloadKpiAsync()
     {

@@ -6,14 +6,14 @@ namespace InjectionHmi.WinForms.Controls;
 
 /// <summary>
 /// Vardiya OEE paneli: OEE, kullanılabilirlik, performans ve kalite çubukları ile adetler.
-/// ISA-101 gereği çubuklar gridir; KPI'lar alarm değildir.
+/// ISA-101 gereği çubuklar gridir; KPI'lar alarm değildir. OEE çubuğu da diğerleriyle aynı gridir.
 /// </summary>
-internal sealed class KpiPanel : Control
+internal sealed class KpiPanel : CardControl
 {
-    public const int PanelHeight = 142;
+    public const int PanelHeight = 150;
 
-    private const int InnerPadding = 8;
-    private const int TitleHeight = 22;
+    private const int InnerPadding = 10;
+    private const int TitleHeight = 26;
     private const int RowHeight = 20;
     private const int LabelWidth = 120;
     private const int PercentWidth = 60;
@@ -24,14 +24,6 @@ internal sealed class KpiPanel : Control
 
     public KpiPanel()
     {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint
-            | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.UserPaint
-            | ControlStyles.ResizeRedraw,
-            true);
-
-        BackColor = HmiTheme.Surface;
         Height = PanelHeight;
     }
 
@@ -50,10 +42,10 @@ internal sealed class KpiPanel : Control
 
         Graphics graphics = e.Graphics;
         int left = InnerPadding;
-        int width = Width - (2 * InnerPadding);
+        int width = Width - (2 * InnerPadding) - HmiTheme.ShadowOffset;
         int top = InnerPadding;
 
-        DrawText(graphics, _title, HmiTheme.CaptionBoldFont, new Rectangle(left, top, width, TitleHeight), HmiTheme.TextPrimary, TextFormatFlags.Left);
+        DrawText(graphics, _title, HmiTheme.CardTitleFont, new Rectangle(left, top, width, TitleHeight), HmiTheme.TextPrimary, TextFormatFlags.Left);
         top += TitleHeight;
 
         if (_oee is not null)
@@ -69,9 +61,6 @@ internal sealed class KpiPanel : Control
                 ValueFormatter.FormatCount(_oee.ScrapCount));
             DrawText(graphics, counts, HmiTheme.SmallFont, new Rectangle(left, top + (4 * RowHeight), width, RowHeight), HmiTheme.TextSecondary, TextFormatFlags.Left);
         }
-
-        using var borderPen = new Pen(HmiTheme.Border);
-        graphics.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
     }
 
     private static void DrawRow(Graphics graphics, string label, double ratio, Rectangle bounds, bool isPrimary)
@@ -86,15 +75,7 @@ internal sealed class KpiPanel : Control
             Math.Max(0, bounds.Width - LabelWidth - PercentWidth),
             BarHeight);
 
-        using (var trackBrush = new SolidBrush(HmiTheme.GaugeTrack))
-        {
-            graphics.FillRectangle(trackBrush, bar);
-        }
-
-        using (var fillBrush = new SolidBrush(isPrimary ? HmiTheme.GaugeTarget : HmiTheme.GaugeNormalBand))
-        {
-            graphics.FillRectangle(fillBrush, bar with { Width = (int)(bar.Width * Math.Clamp(ratio, 0, 1)) });
-        }
+        HmiDrawing.DrawProgressBar(graphics, bar, ratio);
 
         var percentBounds = new Rectangle(bounds.Right - PercentWidth, bounds.Top, PercentWidth, bounds.Height);
         DrawText(graphics, ValueFormatter.FormatPercent(ratio), font, percentBounds, HmiTheme.TextPrimary, TextFormatFlags.Right);

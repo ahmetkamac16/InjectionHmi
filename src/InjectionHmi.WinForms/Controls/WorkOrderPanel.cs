@@ -8,11 +8,11 @@ namespace InjectionHmi.WinForms.Controls;
 /// Aktif iş emri: ürün, ilerleme, adetler, tahmini bitiş ve sıradaki iş emri.
 /// İlerleme çubuğu gridir; iş emri bilgisi alarm değildir.
 /// </summary>
-internal sealed class WorkOrderPanel : Control
+internal sealed class WorkOrderPanel : CardControl
 {
-    public const int PanelHeight = 128;
+    public const int PanelHeight = 140;
 
-    private const int InnerPadding = 8;
+    private const int InnerPadding = 10;
     private const int LineHeight = 20;
     private const int BarHeight = 10;
     private const int PercentWidth = 60;
@@ -24,14 +24,6 @@ internal sealed class WorkOrderPanel : Control
 
     public WorkOrderPanel()
     {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint
-            | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.UserPaint
-            | ControlStyles.ResizeRedraw,
-            true);
-
-        BackColor = HmiTheme.Surface;
         Height = PanelHeight;
     }
 
@@ -60,10 +52,10 @@ internal sealed class WorkOrderPanel : Control
 
         Graphics graphics = e.Graphics;
         int left = InnerPadding;
-        int width = Width - (2 * InnerPadding);
+        int width = Width - (2 * InnerPadding) - HmiTheme.ShadowOffset;
         int top = InnerPadding;
 
-        DrawText(graphics, _title, HmiTheme.CaptionBoldFont, new Rectangle(left, top, width, LineHeight), HmiTheme.TextPrimary);
+        DrawText(graphics, _title, HmiTheme.CardTitleFont, new Rectangle(left, top, width, LineHeight), HmiTheme.TextPrimary);
         top += LineHeight;
 
         if (_activeOrder is { } order)
@@ -109,9 +101,6 @@ internal sealed class WorkOrderPanel : Control
                 new Rectangle(left, top, width, LineHeight),
                 HmiTheme.TextSecondary);
         }
-
-        using var borderPen = new Pen(HmiTheme.Border);
-        graphics.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
     }
 
     private static void DrawProgress(Graphics graphics, double progress, Rectangle bounds)
@@ -122,15 +111,7 @@ internal sealed class WorkOrderPanel : Control
             Math.Max(0, bounds.Width - PercentWidth),
             BarHeight);
 
-        using (var trackBrush = new SolidBrush(HmiTheme.GaugeTrack))
-        {
-            graphics.FillRectangle(trackBrush, bar);
-        }
-
-        using (var fillBrush = new SolidBrush(HmiTheme.GaugeTarget))
-        {
-            graphics.FillRectangle(fillBrush, bar with { Width = (int)(bar.Width * Math.Clamp(progress, 0, 1)) });
-        }
+        HmiDrawing.DrawProgressBar(graphics, bar, progress);
 
         var percentBounds = new Rectangle(bounds.Right - PercentWidth, bounds.Top, PercentWidth, bounds.Height);
         TextRenderer.DrawText(

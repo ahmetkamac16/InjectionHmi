@@ -1,3 +1,4 @@
+using InjectionHmi.WinForms.Controls;
 using InjectionHmi.WinForms.Localization;
 using InjectionHmi.WinForms.Screens;
 using InjectionHmi.WinForms.Theme;
@@ -10,25 +11,26 @@ namespace InjectionHmi.WinForms.Navigation;
 /// </summary>
 internal sealed class NavigationBar : Panel
 {
-    private const int BarHeight = 36;
-    private const int BarPadding = 6;
-    private const int AlarmButtonWidth = 180;
+    private const int BarHeight = 46;
+    private const int BarPadding = 7;
+    private const int SegmentTopPadding = 8;
+    private const int AlarmButtonWidth = 200;
 
     private readonly FlowLayoutPanel _breadcrumb = new();
-    private readonly Button _alarmSummaryButton = new();
+    private readonly HmiButton _alarmSummaryButton = HmiButton.CreateCompact(string.Empty, AlarmButtonWidth);
 
     public NavigationBar()
     {
         Height = BarHeight;
         BackColor = HmiTheme.Background;
-        Padding = new Padding(BarPadding, BarPadding / 2, BarPadding, BarPadding / 2);
+        Padding = new Padding(HmiTheme.SpacingLarge, BarPadding, HmiTheme.SpacingLarge, BarPadding);
 
         _breadcrumb.Dock = DockStyle.Fill;
         _breadcrumb.WrapContents = false;
         _breadcrumb.BackColor = HmiTheme.Background;
 
         _alarmSummaryButton.Dock = DockStyle.Right;
-        _alarmSummaryButton.Width = AlarmButtonWidth;
+        _alarmSummaryButton.Margin = Padding.Empty;
         _alarmSummaryButton.Click += (_, _) => AlarmSummaryRequested?.Invoke(this, EventArgs.Empty);
 
         // Dock sırası: Fill olan yol çubuğu önce eklenir ki düğme sağda yerini alsın.
@@ -86,9 +88,9 @@ internal sealed class NavigationBar : Panel
             {
                 Text = text,
                 AutoSize = true,
-                Font = isCurrent ? HmiTheme.CaptionBoldFont : HmiTheme.CaptionFont,
+                Font = isCurrent ? HmiTheme.CardTitleFont : HmiTheme.BannerFont,
                 ForeColor = HmiTheme.TextPrimary,
-                Padding = new Padding(0, BarPadding, 0, 0),
+                Padding = new Padding(0, SegmentTopPadding, 0, 0),
             };
         }
 
@@ -96,10 +98,11 @@ internal sealed class NavigationBar : Panel
         {
             Text = text,
             AutoSize = true,
-            Font = HmiTheme.CaptionFont,
-            LinkColor = HmiTheme.TextPrimary,
+            Font = HmiTheme.BannerFont,
+            LinkColor = HmiTheme.TextSecondary,
             ActiveLinkColor = HmiTheme.TextPrimary,
-            Padding = new Padding(0, BarPadding, 0, 0),
+            LinkBehavior = LinkBehavior.HoverUnderline,
+            Padding = new Padding(0, SegmentTopPadding, 0, 0),
         };
         link.LinkClicked += (_, _) => onClick();
         return link;
@@ -110,8 +113,8 @@ internal sealed class NavigationBar : Panel
         {
             Text = UiText.BreadcrumbSeparator,
             AutoSize = true,
-            Font = HmiTheme.CaptionFont,
-            ForeColor = HmiTheme.TextSecondary,
-            Padding = new Padding(0, BarPadding, 0, 0),
+            Font = HmiTheme.BannerFont,
+            ForeColor = HmiTheme.TextMuted,
+            Padding = new Padding(0, SegmentTopPadding, 0, 0),
         };
 }
