@@ -165,6 +165,13 @@ InjectionHmi.slnx
   Simülasyonda iş emirlerini `WorkOrderPlanner` üretir; gerçek bir tesiste bu iş planlama sisteminindir.
 - Manuel hurda yalnızca `IScrapEntryService` ile girilir: makinenin iyi saydığı parçayı hurdaya çevirir
   (iş emrinde iyi adet azalır, hurda artar; vardiya OEE'sinde toplam aynı kalır, kalite düşer).
+- Giriş zorunludur. Kullanıcılar `Users` tablosundadır; operatörler bir makineye atanır ve PIN ile, diğer roller
+  parola ile girer. PIN/parola yalnızca PBKDF2 hash'i (tuzlu) olarak saklanır; düz metin loglanmaz, kaydedilmez.
+- Repoda varsayılan kullanıcı, PIN ya da parola bulunmaz. İlk yönetici uygulamanın ilk açılışında oluşturulur;
+  demo kullanıcılarının PIN/parolasını o an yönetici girer. Testlerde yalnızca testlere özel kurgu değerler kullanılır.
+- Yetki kontrolü rol adına değil `Permission` üzerinden yapılır; rol–yetki eşleşmesi yalnızca `RolePermissions`
+  içindedir. Komut çalıştıran presenter'lar yetkiyi kendisi de kontrol eder (menüyü gizlemek yeterli sayılmaz).
+- Kayıtlara (alarm onayı, duruş sebebi, hurda) giriş yapmış kullanıcının kullanıcı adı yazılır (`UserSessionContext`).
 - Operatör istasyonu (`OperatorStationScreen`) makinenin başındaki terminaldir; genel bakış ve makine detayı vardiya
   amiri tarafındadır. İstasyondaki büyük yazı tipleri ve seçili düğme renkleri de `HmiTheme` içindedir.
 - Anlık değerler `TagCurrentValues` tablosunda (tag başına tek satır, güncellenir), geçmiş değerler `TagHistory` tablosunda (yalnızca ekleme) tutulur.

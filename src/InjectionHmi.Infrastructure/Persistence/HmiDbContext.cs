@@ -4,6 +4,7 @@ using InjectionHmi.Core.Machines;
 using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Tags;
+using InjectionHmi.Core.Users;
 using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.Infrastructure.Persistence.Converters;
 using InjectionHmi.Infrastructure.Persistence.Seed;
@@ -44,6 +45,8 @@ public sealed class HmiDbContext(DbContextOptions<HmiDbContext> options) : DbCon
     public DbSet<DowntimeEvent> DowntimeEvents => Set<DowntimeEvent>();
 
     public DbSet<ManualScrapEntry> ManualScrapEntries => Set<ManualScrapEntry>();
+
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

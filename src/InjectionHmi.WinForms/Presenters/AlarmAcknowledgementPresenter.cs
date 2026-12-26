@@ -1,22 +1,28 @@
 using InjectionHmi.Core.Alarms;
 using InjectionHmi.Core.Common;
+using InjectionHmi.Core.Users;
 using InjectionHmi.WinForms.Hosting;
 
 namespace InjectionHmi.WinForms.Presenters;
 
 /// <summary>
-/// Operatörün alarm onaylarını veritabanına yazar. Ekran, onayın sonucunu bir sonraki
-/// eşzamanlama turunda veritabanından okuyarak görür.
+/// Giriş yapmış kullanıcının alarm onaylarını veritabanına yazar. Ekran, onayın sonucunu bir
+/// sonraki eşzamanlama turunda veritabanından okuyarak görür.
 /// </summary>
 internal sealed class AlarmAcknowledgementPresenter(
     IAlarmEventStore alarmEventStore,
     IClock clock,
-    OperatorSession operatorSession)
+    UserSessionContext sessionContext)
 {
     /// <returns>Onaylanan alarm sayısı. Zaten onaylanmış alarmlar sayılmaz.</returns>
     public async Task<int> AcknowledgeAsync(IReadOnlyCollection<long> alarmEventIds, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(alarmEventIds);
+
+        if (!sessionContext.Has(Permission.AcknowledgeAlarms))
+        {
+            return 0;
+        }
 
         int acknowledgedCount = 0;
 
@@ -24,7 +30,7 @@ internal sealed class AlarmAcknowledgementPresenter(
         {
             Result result = await alarmEventStore.AcknowledgeAsync(
                 alarmEventId,
-                operatorSession.OperatorName,
+                sessionContext.UserName,
                 clock.UtcNow,
                 cancellationToken);
 

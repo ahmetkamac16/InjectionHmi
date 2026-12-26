@@ -49,8 +49,7 @@ internal static class Program
         builder.Services.AddHostedService<SynchronizationHostedService>();
         builder.Services.AddHostedService<SimulationHostedService>();
         builder.Services.AddHostedService<AlarmMonitorHostedService>();
-        builder.Services.AddSingleton(new OperatorSession(
-            builder.Configuration["Operator:Name"] ?? OperatorSession.DefaultOperatorName));
+        builder.Services.AddSingleton<UserSessionContext>();
 
         // Ekranlar ve presenter'lar
         builder.Services.AddSingleton<AlarmAcknowledgementPresenter>();
@@ -58,10 +57,15 @@ internal static class Program
         builder.Services.AddSingleton<ShiftKpiPresenter>();
         builder.Services.AddSingleton<ProductionStatusPresenter>();
         builder.Services.AddSingleton<OperatorStationPresenter>();
+        builder.Services.AddSingleton<LoginPresenter>();
+        builder.Services.AddSingleton<UserAdministrationPresenter>();
         builder.Services.AddSingleton<OverviewScreen>();
         builder.Services.AddSingleton<MachineDetailScreen>();
         builder.Services.AddSingleton<OperatorStationScreen>();
         builder.Services.AddSingleton<AlarmSummaryScreen>();
+        builder.Services.AddSingleton<LoginScreen>();
+        builder.Services.AddSingleton<InitialSetupScreen>();
+        builder.Services.AddSingleton<UserAdministrationScreen>();
         builder.Services.AddSingleton<MainForm>();
 
         return builder.Build();

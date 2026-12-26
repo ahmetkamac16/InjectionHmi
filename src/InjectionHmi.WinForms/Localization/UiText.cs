@@ -7,6 +7,7 @@ using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Shifts;
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
+using InjectionHmi.Core.Users;
 
 namespace InjectionHmi.WinForms.Localization;
 
@@ -132,6 +133,106 @@ internal static class UiText
     public const string StationScrapCaption = "Hurda";
 
     public const string ThisShift = "bu vardiya";
+
+    public const string LoginTitle = "Giriş";
+
+    public const string SelectUserPrompt = "Kullanıcı seçin";
+
+    public const string NoUserSelected = "Soldan kullanıcınızı seçin.";
+
+    public const string EnterPin = "PIN girin";
+
+    public const string EnterPassword = "Parola girin";
+
+    public const string SignInButton = "Giriş yap";
+
+    public const string SigningIn = "Giriş yapılıyor…";
+
+    public const string NoUsersToSignIn = "Aktif kullanıcı yok. Yöneticiye başvurun.";
+
+    public const string KeypadClear = "Temizle";
+
+    public const string KeypadBackspace = "⌫";
+
+    public const string SetupTitle = "İlk kurulum: yönetici hesabı";
+
+    public const string SetupDescription =
+        "Henüz hiç kullanıcı yok. Uygulamayı yönetecek ilk hesabı oluşturun. Diğer kullanıcılar " +
+        "(operatör, vardiya amiri, proses yetkilisi) daha sonra kullanıcı yönetiminden eklenir.";
+
+    public const string FieldUserName = "Kullanıcı adı";
+
+    public const string FieldDisplayName = "Görünen ad";
+
+    public const string FieldPassword = "Parola";
+
+    public const string FieldPasswordAgain = "Parola (tekrar)";
+
+    public const string FieldRole = "Rol";
+
+    public const string FieldMachine = "Makine";
+
+    public const string FieldPin = "PIN";
+
+    public const string FieldPinAgain = "PIN (tekrar)";
+
+    public const string FieldSecret = "PIN / parola";
+
+    public const string FieldSecretAgain = "PIN / parola (tekrar)";
+
+    public const string CreateAdministratorButton = "Yönetici hesabını oluştur";
+
+    public const string SecretsDoNotMatch = "Girilen değerler birbirini tutmuyor.";
+
+    public const string SessionMenuSignOut = "Oturumu kapat";
+
+    public const string AdministrationMenu = "Yönetim";
+
+    public const string UsersMenu = "Kullanıcılar";
+
+    public const string UserAdministrationTitle = "Kullanıcı yönetimi";
+
+    public const string NewUserTitle = "Yeni kullanıcı";
+
+    public const string AddUserButton = "Kullanıcı ekle";
+
+    public const string ToggleActiveButton = "Aktif / pasif yap";
+
+    public const string ResetSecretButton = "PIN / parola sıfırla";
+
+    public const string CreateDemoUsersButton = "Demo kullanıcılarını oluştur";
+
+    public const string DemoUsersDescription =
+        "Her makineye bir operatör, bir vardiya amiri ve bir proses yetkilisi oluşturulur. " +
+        "Operatörler aynı PIN'i, diğerleri aynı parolayı kullanır. Var olan kullanıcılar atlanır.";
+
+    public const string SelectUserFirst = "Önce listeden bir kullanıcı seçin.";
+
+    public const string UserAdded = "Kullanıcı eklendi.";
+
+    public const string UserUpdated = "Kullanıcı güncellendi.";
+
+    public const string SecretReset = "PIN / parola sıfırlandı; hesap kilidi kaldırıldı.";
+
+    public const string OkButton = "Tamam";
+
+    public const string CancelButton = "Vazgeç";
+
+    public const string UserColumnUserName = "Kullanıcı adı";
+
+    public const string UserColumnDisplayName = "Görünen ad";
+
+    public const string UserColumnRole = "Rol";
+
+    public const string UserColumnMachine = "Makine";
+
+    public const string UserColumnStatus = "Durum";
+
+    public const string UserColumnLastLogin = "Son giriş";
+
+    public const string LoginBreadcrumb = "Giriş";
+
+    public const string SetupBreadcrumb = "İlk kurulum";
 
     public static string DescribeConnection(ConnectionStatus status) => status switch
     {
@@ -303,9 +404,115 @@ internal static class UiText
             return "Kayıt bulunamadı; ekran yenileniyor.";
         }
 
+        if (error == UserErrors.PermissionDenied)
+        {
+            return DescribeUserError(error);
+        }
+
         if (error == DowntimeErrors.ReasonNotFound)
         {
             return "Seçilen sebep tanımlı değil.";
+        }
+
+        return SaveFailed;
+    }
+
+    public static string DescribeRole(UserRole role) => role switch
+    {
+        UserRole.Operator => "Operatör",
+        UserRole.ShiftSupervisor => "Vardiya amiri",
+        UserRole.ProcessEngineer => "Proses yetkilisi",
+        UserRole.Administrator => "Yönetici",
+        _ => "—",
+    };
+
+    /// <summary>Giriş ekranındaki kullanıcı düğmesi: ad ve altında rol (operatörde makine).</summary>
+    public static string SignInUserButton(string displayName, UserRole role, string? machineCode) =>
+        machineCode is null
+            ? $"{displayName}\n{DescribeRole(role)}"
+            : $"{displayName}\n{DescribeRole(role)} · {machineCode}";
+
+    public static string SessionMenu(string displayName, UserRole role) => $"{displayName} ({DescribeRole(role)})";
+
+    public static string DescribeUserStatus(bool isActive, bool isLockedOut) =>
+        !isActive ? "Pasif" : isLockedOut ? "Kilitli" : "Aktif";
+
+    public static string ResetSecretTitle(string userName) => $"{userName} için yeni PIN / parola";
+
+    public static string DemoUsersCreated(int count) =>
+        count == 0 ? "Demo kullanıcıları zaten var." : $"{count} demo kullanıcısı oluşturuldu.";
+
+    public static string PinMask(int length, int maxLength) =>
+        string.Join(" ", Enumerable.Range(0, maxLength).Select(index => index < length ? "●" : "○"));
+
+    /// <summary>Giriş, kurulum ve kullanıcı yönetimi hataları.</summary>
+    public static string DescribeUserError(Error error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+
+        if (error == UserErrors.InvalidCredentials)
+        {
+            return "Kullanıcı adı ya da PIN/parola hatalı.";
+        }
+
+        if (error == UserErrors.LockedOut)
+        {
+            return $"Çok fazla hatalı deneme; hesap {User.LockoutDuration.TotalMinutes:0} dakika kilitlendi.";
+        }
+
+        if (error == UserErrors.Inactive)
+        {
+            return "Hesap pasif. Yöneticiye başvurun.";
+        }
+
+        if (error == UserErrors.InvalidUserName)
+        {
+            return $"Kullanıcı adı {CredentialRules.MinUserNameLength}-{CredentialRules.MaxUserNameLength} karakter olmalı; harf, rakam, '.', '-' ve '_' kullanılabilir.";
+        }
+
+        if (error == UserErrors.InvalidDisplayName)
+        {
+            return "Görünen ad boş olamaz.";
+        }
+
+        if (error == UserErrors.DuplicateUserName)
+        {
+            return "Bu kullanıcı adı zaten var.";
+        }
+
+        if (error == UserErrors.InvalidPin)
+        {
+            return $"PIN {CredentialRules.MinPinLength}-{CredentialRules.MaxPinLength} haneli ve yalnızca rakam olmalı.";
+        }
+
+        if (error == UserErrors.InvalidPassword)
+        {
+            return $"Parola en az {CredentialRules.MinPasswordLength} karakter olmalı.";
+        }
+
+        if (error == UserErrors.MachineRequired)
+        {
+            return "Operatör için bir makine seçin.";
+        }
+
+        if (error == UserErrors.MachineNotFound || error == UserErrors.NotFound)
+        {
+            return "Kayıt bulunamadı; liste yenileniyor.";
+        }
+
+        if (error == UserErrors.SetupAlreadyCompleted)
+        {
+            return "İlk kurulum zaten yapılmış.";
+        }
+
+        if (error == UserErrors.LastAdministrator)
+        {
+            return "Son aktif yönetici pasif yapılamaz.";
+        }
+
+        if (error == UserErrors.PermissionDenied)
+        {
+            return "Bu işlem için yetkiniz yok.";
         }
 
         return SaveFailed;
