@@ -42,7 +42,11 @@ internal sealed class NavigationBar : Panel
 
     public event EventHandler? AlarmSummaryRequested;
 
-    public void ShowLocation(ScreenKind screen, string? machineCode)
+    /// <param name="canViewLine">
+    /// Kullanıcı hat ekranlarını görebiliyor mu? Göremiyorsa (operatör) genel bakış bağlantısı ve
+    /// alarm özeti düğmesi gösterilmez.
+    /// </param>
+    public void ShowLocation(ScreenKind screen, string? machineCode, bool canViewLine)
     {
         _breadcrumb.SuspendLayout();
 
@@ -53,7 +57,10 @@ internal sealed class NavigationBar : Panel
         }
 
         bool isOverview = screen == ScreenKind.Overview;
-        _breadcrumb.Controls.Add(CreateSegment(UiText.OverviewBreadcrumb, isCurrent: isOverview, onClick: isOverview ? null : new Action(RequestOverview)));
+        _breadcrumb.Controls.Add(CreateSegment(
+            UiText.OverviewBreadcrumb,
+            isCurrent: isOverview,
+            onClick: isOverview || !canViewLine ? null : new Action(RequestOverview)));
 
         if (screen == ScreenKind.MachineDetail && machineCode is not null)
         {
@@ -65,6 +72,11 @@ internal sealed class NavigationBar : Panel
             _breadcrumb.Controls.Add(CreateSeparator());
             _breadcrumb.Controls.Add(CreateSegment(UiText.OperatorStationBreadcrumb(machineCode), isCurrent: true, onClick: null));
         }
+        else if (screen == ScreenKind.UserAdministration)
+        {
+            _breadcrumb.Controls.Add(CreateSeparator());
+            _breadcrumb.Controls.Add(CreateSegment(UiText.UserAdministrationTitle, isCurrent: true, onClick: null));
+        }
         else if (screen == ScreenKind.AlarmSummary)
         {
             _breadcrumb.Controls.Add(CreateSeparator());
@@ -73,6 +85,7 @@ internal sealed class NavigationBar : Panel
 
         _breadcrumb.ResumeLayout();
         _alarmSummaryButton.Enabled = screen != ScreenKind.AlarmSummary;
+        _alarmSummaryButton.Visible = canViewLine;
     }
 
     public void ShowActiveAlarmCount(int activeAlarmCount) =>

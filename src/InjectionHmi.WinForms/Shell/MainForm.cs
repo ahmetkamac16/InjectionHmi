@@ -1,8 +1,11 @@
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
+using InjectionHmi.Core.Users;
 using InjectionHmi.WinForms.Controls;
+using InjectionHmi.WinForms.Hosting;
 using InjectionHmi.WinForms.Localization;
 using InjectionHmi.WinForms.Navigation;
+using InjectionHmi.WinForms.Presenters;
 using InjectionHmi.WinForms.Screens;
 using InjectionHmi.WinForms.Theme;
 
@@ -10,7 +13,8 @@ namespace InjectionHmi.WinForms.Shell;
 
 /// <summary>
 /// Uygulamanın ana penceresi (shell): menü, alarm bandı, gezinme çubuğu, ekran alanı ve durum çubuğu.
-/// Ekranlar arasındaki gezinmeyi yönetir ve her yeni anlık görüntüyü yalnızca görünen ekrana iletir.
+/// Ekranlar arasındaki gezinmeyi yönetir, her yeni anlık görüntüyü yalnızca görünen ekrana iletir ve
+/// her ekran ile menü için giriş yapmış kullanıcının yetkisini kontrol eder.
 /// </summary>
 internal partial class MainForm : Form
 {
@@ -18,13 +22,18 @@ internal partial class MainForm : Form
 
     private readonly IHmiStateStore _stateStore;
     private readonly ISimulationControl _simulationControl;
+    private readonly UserSessionContext _sessionContext;
+    private readonly LoginPresenter _loginPresenter;
     private readonly OverviewScreen _overviewScreen;
     private readonly MachineDetailScreen _machineDetailScreen;
     private readonly AlarmSummaryScreen _alarmSummaryScreen;
     private readonly OperatorStationScreen _operatorStationScreen;
+    private readonly LoginScreen _loginScreen;
+    private readonly InitialSetupScreen _initialSetupScreen;
+    private readonly UserAdministrationScreen _userAdministrationScreen;
 
     private readonly MenuStrip _menuStrip = new();
-    private readonly AlarmBanner _alarmBanner = new() { Dock = DockStyle.Top, Cursor = Cursors.Hand };
+    private readonly AlarmBanner _alarmBanner = new() { Dock = DockStyle.Top };
     private readonly NavigationBar _navigationBar = new() { Dock = DockStyle.Top };
     private readonly Panel _screenHost = new() { Dock = DockStyle.Fill };
     private readonly StatusStrip _statusStrip = new();
@@ -39,29 +48,48 @@ internal partial class MainForm : Form
     private readonly Bitmap _connectingDot = HmiDrawing.CreateStatusDot(HmiTheme.TextMuted, StatusDotSize);
     private readonly Bitmap _disconnectedDot = HmiDrawing.CreateStatusDot(HmiTheme.Abnormal, StatusDotSize);
 
-    private ScreenKind _currentScreen = ScreenKind.Overview;
+    private ToolStripMenuItem? _stationMenu;
+    private ToolStripMenuItem? _simulationMenu;
+    private ToolStripMenuItem? _administrationMenu;
+    private ToolStripMenuItem? _sessionMenu;
+    private ScreenKind _currentScreen = ScreenKind.Login;
 
     public MainForm(
         IHmiStateStore stateStore,
         ISimulationControl simulationControl,
+        UserSessionContext sessionContext,
+        LoginPresenter loginPresenter,
         OverviewScreen overviewScreen,
         MachineDetailScreen machineDetailScreen,
         AlarmSummaryScreen alarmSummaryScreen,
-        OperatorStationScreen operatorStationScreen)
+        OperatorStationScreen operatorStationScreen,
+        LoginScreen loginScreen,
+        InitialSetupScreen initialSetupScreen,
+        UserAdministrationScreen userAdministrationScreen)
     {
         ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(simulationControl);
+        ArgumentNullException.ThrowIfNull(sessionContext);
+        ArgumentNullException.ThrowIfNull(loginPresenter);
         ArgumentNullException.ThrowIfNull(overviewScreen);
         ArgumentNullException.ThrowIfNull(machineDetailScreen);
         ArgumentNullException.ThrowIfNull(alarmSummaryScreen);
         ArgumentNullException.ThrowIfNull(operatorStationScreen);
+        ArgumentNullException.ThrowIfNull(loginScreen);
+        ArgumentNullException.ThrowIfNull(initialSetupScreen);
+        ArgumentNullException.ThrowIfNull(userAdministrationScreen);
 
         _stateStore = stateStore;
         _simulationControl = simulationControl;
+        _sessionContext = sessionContext;
+        _loginPresenter = loginPresenter;
         _overviewScreen = overviewScreen;
         _machineDetailScreen = machineDetailScreen;
         _alarmSummaryScreen = alarmSummaryScreen;
         _operatorStationScreen = operatorStationScreen;
+        _loginScreen = loginScreen;
+        _initialSetupScreen = initialSetupScreen;
+        _userAdministrationScreen = userAdministrationScreen;
 
         InitializeComponent();
         Text = UiText.MainWindowTitle;
@@ -89,9 +117,34 @@ internal partial class MainForm : Form
         _navigationBar.OverviewRequested += (_, _) => ShowScreen(ScreenKind.Overview);
         _navigationBar.AlarmSummaryRequested += (_, _) => ShowScreen(ScreenKind.AlarmSummary);
         _alarmBanner.Click += (_, _) => ShowScreen(ScreenKind.AlarmSummary);
+        _loginScreen.SignedIn += (_, _) => ShowStartScreenOfUser();
+        _initialSetupScreen.SetupCompleted += async (_, _) => await ShowLoginAsync();
+        _sessionContext.SessionChanged += (_, _) => UpdateMenus();
 
-        ShowScreen(ScreenKind.Overview);
+        UpdateMenus();
+        ShowScreen(ScreenKind.Login);
         _stateStore.SnapshotChanged += OnSnapshotChanged;
+    }
+
+    protected override async void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+
+        // Hiç kullanıcı yoksa ilk yönetici hesabı oluşturulur; varsayılan parola yoktur.
+        try
+        {
+            if (await _loginPresenter.IsSetupRequiredAsync(CancellationToken.None))
+            {
+                ShowScreen(ScreenKind.InitialSetup);
+                return;
+            }
+        }
+        catch (Exception)
+        {
+            // Veritabanına ulaşılamadıysa giriş ekranı kendi hata mesajını gösterir.
+        }
+
+        await ShowLoginAsync();
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
@@ -105,20 +158,84 @@ internal partial class MainForm : Form
         base.OnFormClosed(e);
     }
 
+    private async Task ShowLoginAsync()
+    {
+        ShowScreen(ScreenKind.Login);
+        await _loginScreen.PrepareAsync();
+    }
+
+    /// <summary>Girişten sonra: operatör kendi istasyonuna, diğerleri genel bakışa gider.</summary>
+    private void ShowStartScreenOfUser()
+    {
+        if (_sessionContext.Current is not { } session)
+        {
+            return;
+        }
+
+        if (!session.Has(Permission.ViewLine) && session.AssignedMachineId is { } machineId)
+        {
+            ShowOperatorStation(machineId);
+            return;
+        }
+
+        ShowScreen(ScreenKind.Overview);
+    }
+
+    private async Task SignOutAsync()
+    {
+        _sessionContext.SignOut();
+        await ShowLoginAsync();
+    }
+
     private void ShowMachineDetail(int machineId)
     {
+        if (!_sessionContext.Has(Permission.ViewLine))
+        {
+            return;
+        }
+
         _machineDetailScreen.ShowMachine(machineId);
         ShowScreen(ScreenKind.MachineDetail);
     }
 
     private void ShowOperatorStation(int machineId)
     {
+        if (_sessionContext.Current?.CanOpenStation(machineId) != true)
+        {
+            return;
+        }
+
         _operatorStationScreen.ShowMachine(machineId);
         ShowScreen(ScreenKind.OperatorStation);
     }
 
+    private async Task ShowUserAdministrationAsync()
+    {
+        if (!_sessionContext.Has(Permission.ManageUsers))
+        {
+            return;
+        }
+
+        ShowScreen(ScreenKind.UserAdministration);
+        await _userAdministrationScreen.PrepareAsync();
+    }
+
+    /// <summary>Ekranı gösterebilmek için gereken yetki; giriş ve kurulum herkese açıktır.</summary>
+    private bool CanShow(ScreenKind screen) => screen switch
+    {
+        ScreenKind.Login or ScreenKind.InitialSetup => true,
+        ScreenKind.OperatorStation => _sessionContext.IsSignedIn,
+        ScreenKind.UserAdministration => _sessionContext.Has(Permission.ManageUsers),
+        _ => _sessionContext.Has(Permission.ViewLine),
+    };
+
     private void ShowScreen(ScreenKind screen)
     {
+        if (!CanShow(screen))
+        {
+            return;
+        }
+
         if (screen != ScreenKind.MachineDetail)
         {
             _machineDetailScreen.StopRefreshing();
@@ -131,6 +248,9 @@ internal partial class MainForm : Form
 
         _currentScreen = screen;
         IHmiScreen target = GetScreen(screen);
+
+        bool isSignInScreen = screen is ScreenKind.Login or ScreenKind.InitialSetup;
+        _navigationBar.Visible = !isSignInScreen;
 
         _screenHost.SuspendLayout();
         _screenHost.Controls.Clear();
@@ -146,19 +266,44 @@ internal partial class MainForm : Form
         ScreenKind.MachineDetail => _machineDetailScreen,
         ScreenKind.AlarmSummary => _alarmSummaryScreen,
         ScreenKind.OperatorStation => _operatorStationScreen,
+        ScreenKind.Login => _loginScreen,
+        ScreenKind.InitialSetup => _initialSetupScreen,
+        ScreenKind.UserAdministration => _userAdministrationScreen,
         _ => _overviewScreen,
     };
 
     private void CreateMenu()
     {
-        var stationMenuBuilder = new OperatorStationMenuBuilder(_stateStore, ShowOperatorStation);
-        _menuStrip.Items.Add(stationMenuBuilder.CreateMenu());
+        _sessionMenu = new ToolStripMenuItem { Alignment = ToolStripItemAlignment.Right };
+        var signOutItem = new ToolStripMenuItem(UiText.SessionMenuSignOut);
+        signOutItem.Click += async (_, _) => await SignOutAsync();
+        _sessionMenu.DropDownItems.Add(signOutItem);
 
-        var simulationMenuBuilder = new SimulationMenuBuilder(_simulationControl, _stateStore);
-        _menuStrip.Items.Add(simulationMenuBuilder.CreateMenu());
+        _stationMenu = new OperatorStationMenuBuilder(_stateStore, ShowOperatorStation).CreateMenu();
+        _simulationMenu = new SimulationMenuBuilder(_simulationControl, _stateStore).CreateMenu();
+
+        _administrationMenu = new ToolStripMenuItem(UiText.AdministrationMenu);
+        var usersItem = new ToolStripMenuItem(UiText.UsersMenu);
+        usersItem.Click += async (_, _) => await ShowUserAdministrationAsync();
+        _administrationMenu.DropDownItems.Add(usersItem);
+
+        _menuStrip.Items.AddRange(new ToolStripItem[] { _stationMenu, _simulationMenu, _administrationMenu, _sessionMenu });
 
         MainMenuStrip = _menuStrip;
         Controls.Add(_menuStrip);
+    }
+
+    /// <summary>Menüler yetkiye göre gösterilir; giriş yokken hiçbiri görünmez.</summary>
+    private void UpdateMenus()
+    {
+        UserSession? session = _sessionContext.Current;
+
+        _stationMenu!.Visible = _sessionContext.Has(Permission.ViewAllStations);
+        _simulationMenu!.Visible = _sessionContext.Has(Permission.ControlSimulation);
+        _administrationMenu!.Visible = _sessionContext.Has(Permission.ManageUsers);
+        _sessionMenu!.Visible = session is not null;
+        _sessionMenu.Text = session is null ? string.Empty : UiText.SessionMenu(session.DisplayName, session.Role);
+        _alarmBanner.Cursor = _sessionContext.Has(Permission.ViewLine) ? Cursors.Hand : Cursors.Default;
     }
 
     private void CreateStatusBar()
@@ -197,17 +342,20 @@ internal partial class MainForm : Form
     {
         int? currentMachineId = GetCurrentMachineId();
 
-        // Açık olan makine silindiyse genel bakışa dönülür.
+        // Açık olan makine silindiyse kullanıcının başlangıç ekranına dönülür.
         if (currentMachineId is not null
             && snapshot.Machines.Count > 0
             && snapshot.Machines.All(machine => machine.Id != currentMachineId))
         {
-            ShowScreen(ScreenKind.Overview);
+            ShowScreen(_sessionContext.Has(Permission.ViewLine) ? ScreenKind.Overview : ScreenKind.Login);
             return;
         }
 
         _alarmBanner.ShowAlarms(snapshot);
-        _navigationBar.ShowLocation(_currentScreen, snapshot.FindMachineCode(currentMachineId));
+        _navigationBar.ShowLocation(
+            _currentScreen,
+            snapshot.FindMachineCode(currentMachineId),
+            _sessionContext.Has(Permission.ViewLine));
         _navigationBar.ShowActiveAlarmCount(snapshot.ActiveAlarmCount);
         GetScreen(_currentScreen).ShowSnapshot(snapshot);
         ShowStatusBar(snapshot);

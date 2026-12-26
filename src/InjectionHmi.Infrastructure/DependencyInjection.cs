@@ -6,6 +6,7 @@ using InjectionHmi.Core.Production;
 using InjectionHmi.Core.Simulation;
 using InjectionHmi.Core.Synchronization;
 using InjectionHmi.Core.Tags;
+using InjectionHmi.Core.Users;
 using InjectionHmi.Core.WorkOrders;
 using InjectionHmi.Infrastructure.Alarms;
 using InjectionHmi.Infrastructure.Configuration;
@@ -13,8 +14,10 @@ using InjectionHmi.Infrastructure.Kpi;
 using InjectionHmi.Infrastructure.Persistence;
 using InjectionHmi.Infrastructure.Persistence.Readers;
 using InjectionHmi.Infrastructure.Persistence.Writers;
+using InjectionHmi.Infrastructure.Security;
 using InjectionHmi.Infrastructure.Simulation;
 using InjectionHmi.Infrastructure.Synchronization;
+using InjectionHmi.Infrastructure.Users;
 using InjectionHmi.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -51,6 +54,9 @@ public static class DependencyInjection
         services.AddSingleton<IAlarmEventStore, AlarmEventStore>();
         services.AddSingleton<IDowntimeService, DowntimeService>();
         services.AddSingleton<IScrapEntryService, ScrapEntryService>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<IAuthenticationService, AuthenticationService>();
+        services.AddSingleton<IUserService, UserService>();
 
         // Okuma tarafı: veritabanı düzenli okunur, ekranlar anlık görüntüyü kullanır.
         services.AddSingleton<IHmiStateStore, HmiStateStore>();
